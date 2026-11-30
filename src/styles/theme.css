@@ -1,0 +1,191 @@
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/assets/8dd14e0c065f258a6678b171b06805b7.otf") format("opentype");
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/assets/fed325a0c5db15dcc01df8a43b6c7fe4.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/assets/73381ed8bbe4daf3cc40b692c8384bb7.otf") format("opentype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/assets/5ac75a18f46c52bdb96a23bb16f0213a.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/assets/44dea862a43de8271e421cf07aa3a577.otf") format("opentype");
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --bg-landing: #F7FAFE;
+  --bg-dash: #F3F6FB;
+  --bg-mobile-outer: #E9EFF7;
+  --bg-switcher: #EEF2F8;
+  --surface: #FFFFFF;
+  --surface-soft: #F7FAFE;
+  --surface-muted: #EEF2F8;
+  --header-glass: rgba(247, 250, 254, 0.85);
+  --card-glass: rgba(255, 255, 255, 0.65);
+  --ink: #0E1726;
+  --ink-secondary: #3A4352;
+  --ink-muted: #5B6474;
+  --border: #E3EAF3;
+  --border-soft: #E6ECF4;
+  --primary: #1A7CF0;
+  --primary-light: #3A93F7;
+  --primary-dark: #0B5BC4;
+  --primary-soft: #E6F1FE;
+  --warn-bg: #FFF1DE;
+  --warn-ink: #8A4B05;
+  --warn-accent: #D9820F;
+  --ok-bg: #E5F6EE;
+  --ok-ink: #0E6B45;
+  --ok-accent: #13865A;
+  --purple: #7A5CE0;
+}
+
+:root[data-theme="dark"] {
+  --bg-landing: #090F1A;
+  --bg-dash: #0B1220;
+  --bg-mobile-outer: #070C16;
+  --bg-switcher: #0F172A;
+  --surface: #131D31;
+  --surface-soft: #18253D;
+  --surface-muted: #1E2C47;
+  --header-glass: rgba(9, 15, 26, 0.86);
+  --card-glass: rgba(19, 29, 49, 0.78);
+  --ink: #F1F5F9;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+  --border: #23324D;
+  --border-soft: #1E2B44;
+  --primary: #3A93F7;
+  --primary-light: #60A5FA;
+  --primary-dark: #93C5FD;
+  --primary-soft: rgba(58, 147, 247, 0.18);
+  --warn-bg: rgba(217, 130, 15, 0.18);
+  --warn-ink: #FBBF24;
+  --ok-bg: rgba(19, 134, 90, 0.18);
+  --ok-ink: #34D399;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "Thmanyah Sans", Tahoma, sans-serif;
+  background: var(--bg-landing);
+  color: var(--ink);
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background-color: var(--surface-soft);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--ink-muted);
+}
+
+a {
+  color: var(--primary);
+  transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+a:hover {
+  color: var(--primary-dark);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EEF2F8;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4D1E3;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9FB3CE;
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35);
+  }
+  70% {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 22px rgba(255, 255, 255, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes pulseBlueRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(26, 124, 240, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(26, 124, 240, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(26, 124, 240, 0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+.float-slow-delayed {
+  animation: floatSlow 5.6s ease-in-out 0.8s infinite;
+}
+
+.pulse-ring-white {
+  animation: pulseRing 2.2s infinite;
+}
+
+.pulse-ring-blue {
+  animation: pulseBlueRing 2.2s infinite;
+}

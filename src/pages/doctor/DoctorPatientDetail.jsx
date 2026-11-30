@@ -1,0 +1,860 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ArrowRight,
+  Phone,
+  FileText,
+  Sparkles,
+  Play,
+  Pause,
+  CheckCircle2,
+  X,
+  Printer,
+} from 'lucide-react';
+import { StatusPill, AnimatedWaveform } from '../../components/Brand';
+import { useZekra } from '../../context/ZekraContext';
+
+function buildPath(values, width = 760) {
+  if (!values || values.length === 0) return '';
+  const step = width / Math.max(1, values.length - 1);
+  return values
+    .map((v, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)} ${v}`)
+    .join(' ');
+}
+
+export default function DoctorPatientDetail() {
+  const { id } = useParams();
+  const { patients, updateRecordingNote, isAr } = useZekra();
+  const patient = patients.find((p) => p.id === id) || patients[0];
+
+  const [timeframe, setTimeframe] = useState('12w');
+  const [selectedRecId, setSelectedRecId] = useState(patient.recordings[0]?.id || null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playSeconds, setPlaySeconds] = useState(26);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteSaved, setNoteSaved] = useState(false);
+  const [callModalOpen, setCallModalOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  const selectedRec =
+    patient.recordings.find((r) => r.id === selectedRecId) || patient.recordings[0];
+
+  useEffect(() => {
+    setSelectedRecId(patient.recordings[0]?.id || null);
+    setIsPlaying(false);
+    setPlaySeconds(0);
+  }, [patient.id]);
+
+  useEffect(() => {
+    setNoteDraft(selectedRec?.note || '');
+    setNoteSaved(false);
+    setPlaySeconds(0);
+    setIsPlaying(false);
+  }, [selectedRec?.id]);
+
+  useEffect(() => {
+    if (!isPlaying || !selectedRec) return;
+    const timer = setInterval(() => {
+      setPlaySeconds((s) => {
+        if (s + 1 >= selectedRec.durationSec) {
+          setIsPlaying(false);
+          return 0;
+        }
+        return s + 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isPlaying, selectedRec]);
+
+  const trend = patient.trends[timeframe] || patient.trends['12w'];
+  const fluencyPath = buildPath(trend.fluency);
+  const pausePath = buildPath(trend.pause);
+  const wordPath = buildPath(trend.wordFinding);
+
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  };
+
+  const handleSaveNote = () => {
+    if (!selectedRec) return;
+    updateRecordingNote(patient.id, selectedRec.id, noteDraft);
+    setNoteSaved(true);
+    setTimeout(() => setNoteSaved(false), 2000);
+  };
+
+  return (
+    <>
+      <Link
+        to="/doctor"
+        style={{
+          alignSelf: 'flex-start',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          color: 'var(--ink-muted)',
+          textDecoration: 'none',
+          fontSize: 14,
+          fontWeight: 600,
+        }}
+      >
+        <ArrowRight size={16} />
+        {isAr ? 'كل المرضى' : 'All Patients'}
+      </Link>
+
+      {/* Patient Header Card */}
+      <div
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border-soft)',
+          borderRadius: 24,
+          padding: '22px 24px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 20,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <span
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: '50%',
+              background: 'linear-gradient(160deg, #CFE5FD, #9CCBFB)',
+              color: '#0B5BC4',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 24,
+              fontWeight: 900,
+              flexShrink: 0,
+            }}
+          >
+            {patient.initial}
+          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>{patient.name}</h1>
+              <StatusPill status={patient.status} />
+            </div>
+            <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+              {isAr ? `${patient.age} سنة · ${patient.diagnosis} · ملف #${patient.fileNumber} · يتابع منذ ${patient.since} · المرافق: ${patient.companion}` : `${patient.age}y · ${patient.diagnosis} · File #${patient.fileNumber} · Since ${patient.since} · Caregiver: ${patient.companion}`}
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setCallModalOpen(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              height: 46,
+              padding: '0 20px',
+              borderRadius: 999,
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              color: 'var(--ink)',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <Phone size={16} />
+            {isAr ? 'اتصال بالمرافق' : 'Call Caregiver'}
+          </button>
+          <button
+            onClick={() => setPdfModalOpen(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              height: 46,
+              padding: '0 20px',
+              borderRadius: 999,
+              border: 'none',
+              background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+              color: '#FFFFFF',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow:
+                '0 0 0 4px rgba(26,124,240,0.12), 0 10px 24px -8px rgba(26,124,240,0.6)',
+            }}
+          >
+            <FileText size={16} />
+            {isAr ? 'تقرير للزيارة PDF' : 'Visit Report PDF'}
+          </button>
+        </div>
+      </div>
+
+      {/* AI Clinical Summary */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        style={{
+          background: 'linear-gradient(160deg, #3A93F7 0%, #1A6FE0 100%)',
+          color: '#FFFFFF',
+          borderRadius: 24,
+          padding: '22px 24px',
+          display: 'flex',
+          gap: 16,
+          alignItems: 'flex-start',
+          boxShadow: '0 20px 40px -22px rgba(26,124,240,0.9)',
+        }}
+      >
+        <span
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 14,
+            background: 'rgba(255,255,255,0.18)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Sparkles size={22} />
+        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 14, color: '#DCEAFD' }}>{isAr ? 'ملخص الذكاء الاصطناعي · آخر 21 يوماً' : 'AI Summary · Last 21 Days'}</span>
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.8 }}>{patient.aiSummary}</p>
+          <span style={{ fontSize: 12, color: '#CFE3FD' }}>
+            {isAr ? 'اقتراح مساعد — القرار للطبيب المعالج.' : 'AI-assisted insight — final decision belongs to the physician.'}
+          </span>
+        </div>
+      </motion.div>
+
+      {/* Trends Chart + 6 Biomarker Cards */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+        <section
+          style={{
+            flex: '2 1 540px',
+            minWidth: 0,
+            background: 'var(--surface)',
+            border: '1px solid var(--border-soft)',
+            borderRadius: 24,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 12,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>{isAr ? 'اتجاه المؤشرات' : 'Biomarker Trends'}</h2>
+            <div style={{ display: 'flex', gap: 6, background: 'var(--bg-dash)', padding: 4, borderRadius: 999 }}>
+              {[
+                { id: '4w', label: isAr ? '4 أسابيع' : '4 Weeks' },
+                { id: '12w', label: isAr ? '12 أسبوع' : '12 Weeks' },
+                { id: '6m', label: isAr ? '6 شهور' : '6 Months' },
+              ].map((tf) => (
+                <button
+                  key={tf.id}
+                  onClick={() => setTimeframe(tf.id)}
+                  style={{
+                    border: 'none',
+                    background: timeframe === tf.id ? '#FFFFFF' : 'transparent',
+                    fontSize: 13,
+                    fontWeight: timeframe === tf.id ? 700 : 400,
+                    padding: '7px 14px',
+                    borderRadius: 999,
+                    color: timeframe === tf.id ? 'var(--ink)' : 'var(--ink-muted)',
+                    boxShadow: timeframe === tf.id ? '0 2px 6px rgba(14,23,38,0.08)' : 'none',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13, color: 'var(--ink-secondary)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 18, height: 3, background: '#1A7CF0', borderRadius: 3 }} />
+              {isAr ? 'مؤشر الطلاقة' : 'Fluency Index'}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 18, height: 0, borderTop: '3px dashed #D9820F' }} />
+              {isAr ? 'مدة التوقف' : 'Pause Duration'}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 18, height: 0, borderTop: '3px dotted #7A5CE0' }} />
+              {isAr ? 'البحث عن الكلمات' : 'Word Finding'}
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ width: 14, height: 10, background: 'var(--primary-soft)', borderRadius: 3 }} />
+              {isAr ? 'نطاق خط الأساس' : 'Baseline Range'}
+            </span>
+          </div>
+
+          <div style={{ position: 'relative' }}>
+            <svg viewBox="0 0 760 240" width="100%" height="240" preserveAspectRatio="none">
+              <rect x="0" y="52" width="760" height="44" fill="#E6F1FE" opacity="0.6" />
+              <path d="M0 40H760M0 100H760M0 160H760M0 220H760" stroke="#EEF2F8" strokeWidth="1" />
+              {patient.status === 'notable' && (
+                <rect x="484" y="0" width="276" height="240" fill="#FFF6EA" />
+              )}
+              <motion.path
+                key={`f-${timeframe}`}
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7 }}
+                d={fluencyPath}
+                fill="none"
+                stroke="#1A7CF0"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <motion.path
+                key={`p-${timeframe}`}
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7, delay: 0.1 }}
+                d={pausePath}
+                fill="none"
+                stroke="#D9820F"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="7 6"
+              />
+              <motion.path
+                key={`w-${timeframe}`}
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7, delay: 0.2 }}
+                d={wordPath}
+                fill="none"
+                stroke="#7A5CE0"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="2 6"
+              />
+              {trend.fluency.map((y, i) => {
+                const x = (i * 760) / Math.max(1, trend.fluency.length - 1);
+                return (
+                  <circle
+                    key={i}
+                    cx={x}
+                    cy={y}
+                    r={hoveredIdx === i ? 7 : 4}
+                    fill="#FFFFFF"
+                    stroke="#1A7CF0"
+                    strokeWidth="2.5"
+                    style={{ cursor: 'pointer' }}
+                    onMouseEnter={() => setHoveredIdx(i)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  />
+                );
+              })}
+            </svg>
+            {hoveredIdx !== null && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 8,
+                  left: 16,
+                  background: '#0E1726',
+                  color: '#FFFFFF',
+                  padding: '6px 12px',
+                  borderRadius: 10,
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                {trend.labels[hoveredIdx]} · {isAr ? 'مؤشر الطلاقة' : 'Fluency Index'}: {Math.round(180 - trend.fluency[hoveredIdx])}
+              </div>
+            )}
+          </div>
+
+          <div dir="ltr" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-muted)' }}>
+            {trend.labels.map((lbl) => (
+              <span key={lbl}>{lbl}</span>
+            ))}
+          </div>
+        </section>
+
+        {/* 6 Biomarker Cards */}
+        <section
+          style={{
+            flex: '1 1 300px',
+            minWidth: 0,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 12,
+          }}
+        >
+          {patient.metrics.map((m, idx) => (
+            <motion.div
+              key={m.label}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              style={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border-soft)',
+                borderRadius: 20,
+                padding: '16px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{m.label}</span>
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: m.tone === 'warn' ? '#8A4B05' : '#0E6B45',
+                  }}
+                >
+                  {m.delta}
+                </span>
+              </div>
+              <span style={{ fontSize: 25, fontWeight: 900, lineHeight: 1 }}>{m.value}</span>
+              <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6, overflow: 'hidden' }}>
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${m.pct}%` }}
+                  transition={{ duration: 0.6, delay: 0.1 + idx * 0.05 }}
+                  style={{
+                    height: 6,
+                    background: m.tone === 'warn' ? '#D9820F' : '#13865A',
+                    borderRadius: 6,
+                  }}
+                />
+              </div>
+            </motion.div>
+          ))}
+        </section>
+      </div>
+
+      {/* Recordings List + Audio Player & Transcript */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+        <section
+          style={{
+            flex: '1 1 280px',
+            minWidth: 0,
+            background: 'var(--surface)',
+            border: '1px solid var(--border-soft)',
+            borderRadius: 24,
+            padding: 18,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <h2 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700 }}>
+            {isAr ? 'التسجيلات' : 'Recordings'} ({patient.recordings.length})
+          </h2>
+          {patient.recordings.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'لا توجد تسجيلات بعد.' : 'No recordings yet.'}</p>
+          ) : (
+            patient.recordings.map((rec) => {
+              const active = selectedRec?.id === rec.id;
+              return (
+                <button
+                  key={rec.id}
+                  onClick={() => setSelectedRecId(rec.id)}
+                  style={{
+                    background: active ? '#E6F1FE' : '#FFFFFF',
+                    border: active ? '1px solid #B9D7FB' : '1px solid #E6ECF4',
+                    borderRadius: 14,
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    textAlign: 'right',
+                    cursor: 'pointer',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      background: active ? '#1A7CF0' : '#EEF2F8',
+                      color: active ? '#FFFFFF' : '#3A4352',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Play size={14} />
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700 }}>{rec.title}</span>
+                    <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{rec.duration}</span>
+                  </span>
+                  {rec.notable && (
+                    <span
+                      style={{
+                        background: 'var(--warn-bg)',
+                        color: '#8A4B05',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: '3px 8px',
+                        borderRadius: 999,
+                      }}
+                    >
+                      {isAr ? 'ملحوظ' : 'Notable'}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </section>
+
+        {selectedRec && (
+          <section
+            style={{
+              flex: '2 1 520px',
+              minWidth: 0,
+              background: 'var(--surface)',
+              border: '1px solid var(--border-soft)',
+              borderRadius: 24,
+              padding: '20px 22px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 16,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 10,
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+                {selectedRec.title} · «{selectedRec.prompt}»
+              </h2>
+              <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تفريغ تلقائي' : 'Auto Transcript'}</span>
+            </div>
+
+            {/* Interactive Audio Player */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                background: 'var(--bg-dash)',
+                borderRadius: 999,
+                padding: '8px 16px 8px 8px',
+              }}
+            >
+              <button
+                onClick={() => setIsPlaying((p) => !p)}
+                aria-label={isPlaying ? 'إيقاف' : 'تشغيل'}
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: '#1A7CF0',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+              </button>
+
+              <AnimatedWaveform
+                playing={isPlaying}
+                progress={playSeconds / Math.max(1, selectedRec.durationSec)}
+                onSeek={(ratio) =>
+                  setPlaySeconds(Math.round(ratio * selectedRec.durationSec))
+                }
+              />
+
+              <span style={{ fontSize: 13, color: 'var(--ink-muted)', flexShrink: 0 }}>
+                {formatTime(playSeconds)} / {formatTime(selectedRec.durationSec)}
+              </span>
+            </div>
+
+            {/* Transcript */}
+            <p style={{ margin: 0, fontSize: 17, lineHeight: 2.1, color: 'var(--ink)' }}>
+              {selectedRec.segments.map((seg, idx) =>
+                seg.highlight ? (
+                  <span
+                    key={idx}
+                    title={seg.highlight}
+                    style={{
+                      background: '#FFE9C7',
+                      color: '#6B3A02',
+                      borderRadius: 6,
+                      padding: '1px 6px',
+                      marginInline: 2,
+                    }}
+                  >
+                    {seg.text}
+                  </span>
+                ) : (
+                  <span key={idx}>{seg.text}</span>
+                )
+              )}
+            </p>
+
+            {/* Tags */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
+              {selectedRec.tags.map((t) => (
+                <span
+                  key={t.label}
+                  style={{
+                    background: t.tone === 'warn' ? '#FFF1DE' : '#E5F6EE',
+                    color: t.tone === 'warn' ? '#8A4B05' : '#0E6B45',
+                    padding: '5px 12px',
+                    borderRadius: 999,
+                    fontWeight: 700,
+                  }}
+                >
+                  {t.label}
+                </span>
+              ))}
+            </div>
+
+            {/* Doctor Note */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <label style={{ fontSize: 14, fontWeight: 700 }}>{isAr ? 'ملاحظة الطبيب' : 'Doctor\'s Note'}</label>
+              <textarea
+                rows={2}
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder={isAr ? 'اكتب ملاحظتك على هذا التسجيل…' : 'Write your clinical note on this recording…'}
+                style={{
+                  fontSize: 15,
+                  border: '1px solid var(--border)',
+                  borderRadius: 16,
+                  padding: '12px 14px',
+                  resize: 'vertical',
+                  color: 'var(--ink)',
+                }}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button
+                  onClick={handleSaveNote}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: 'var(--primary)',
+                    color: '#FFFFFF',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isAr ? 'حفظ الملاحظة' : 'Save Note'}
+                </button>
+                {noteSaved && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, color: '#13865A', fontWeight: 700 }}>
+                    <CheckCircle2 size={15} />
+                    {isAr ? 'تم الحفظ في ملف المريض' : 'Saved to patient file'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Call Companion Modal */}
+      <AnimatePresence>
+        {callModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setCallModalOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(14,23,38,0.5)',
+              zIndex: 100,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 400,
+                background: 'var(--surface)',
+                borderRadius: 26,
+                padding: 26,
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>ال{isAr ? 'اتصال بالمرافق' : 'Call Caregiver'}</h3>
+              <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)' }}>
+                {patient.companion} — {patient.companionPhone}
+              </p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 6 }}>
+                <a
+                  href={`tel:${patient.companionPhone}`}
+                  style={{
+                    padding: '12px 24px',
+                    borderRadius: 999,
+                    background: '#13865A',
+                    color: '#FFFFFF',
+                    textDecoration: 'none',
+                    fontWeight: 700,
+                  }}
+                >
+                  {isAr ? 'بدء المكالمة' : 'Start Call'}
+                </a>
+                <button
+                  onClick={() => setCallModalOpen(false)}
+                  style={{
+                    padding: '12px 20px',
+                    borderRadius: 999,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isAr ? 'إغلاق' : 'Close'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* PDF Report Preview Modal */}
+      <AnimatePresence>
+        {pdfModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPdfModalOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(14,23,38,0.5)',
+              zIndex: 100,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: 620,
+                background: 'var(--surface)',
+                borderRadius: 28,
+                padding: 28,
+                maxHeight: '88vh',
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 16,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0, fontSize: 21, fontWeight: 900 }}>
+                  {isAr ? `تقرير الزيارة الطبية — ${patient.name}` : `Clinical Visit Report — ${patient.name}`}
+                </h3>
+                <button
+                  onClick={() => setPdfModalOpen(false)}
+                  style={{
+                    border: 'none',
+                    background: 'var(--bg-dash)',
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+                {isAr ? `ملف #${patient.fileNumber} · ${patient.diagnosis} · الطبيب المعالج: د. سارة الشريف` : `File #${patient.fileNumber} · ${patient.diagnosis} · Physician: Dr. Sara El-Sherif`}
+              </div>
+              <div style={{ background: 'var(--bg-landing)', borderRadius: 16, padding: 16, fontSize: 15, lineHeight: 1.8 }}>
+                <strong>{isAr ? 'ملخص الحالة:' : 'Summary:'}</strong> {patient.aiSummary}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                {patient.metrics.map((m) => (
+                  <div key={m.label} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 10 }}>
+                    <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{m.label}</div>
+                    <div style={{ fontSize: 17, fontWeight: 900 }}>{m.value}</div>
+                    <div style={{ fontSize: 12, color: m.tone === 'warn' ? '#8A4B05' : '#0E6B45' }}>
+                      {m.delta}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={() => window.print()}
+                style={{
+                  alignSelf: 'flex-start',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '12px 22px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: '#1A7CF0',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Printer size={16} />
+                {isAr ? 'طباعة / حفظ كـ PDF' : 'Print / Save PDF'}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

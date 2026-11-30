@@ -1,0 +1,93 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 6400,
+      "title": "صفحة الهبوط",
+      "expand": "fill",
+      "page": "site"
+    },
+    {
+      "file": "AppHome.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "الرئيسية",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "AppRecording.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "جاري التسجيل",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "AppSent.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "تم الإرسال",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "AppFamily.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "تطبيق العائلة",
+      "page": "app",
+      "is_interactive": true
+    },
+    {
+      "file": "DocPatients.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "لوحة المرضى",
+      "expand": "fill",
+      "page": "doctor",
+      "is_interactive": true
+    },
+    {
+      "file": "DocPatient.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "ملف المريض",
+      "expand": "fill",
+      "page": "doctor",
+      "is_interactive": true
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "site",
+      "name": "الموقع"
+    },
+    {
+      "id": "app",
+      "name": "تطبيق المريض"
+    },
+    {
+      "id": "doctor",
+      "name": "داشبورد الطبيب"
+    }
+  ]
+}
