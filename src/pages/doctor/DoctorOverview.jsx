@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, Plus, Phone } from 'lucide-react';
-import { StatusPill } from '../../components/Brand';
+import { StatusPill, CountUpNumber } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 function Sparkline({ points, color }) {
@@ -147,6 +147,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.04 }}
             style={{
               background: 'var(--surface)',
@@ -160,7 +161,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           >
             <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'مرضى نشطون' : 'Active Patients'}</span>
             <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>
-              {41 + patients.length}
+              <CountUpNumber value={41 + patients.length} />
             </span>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? '+4 هذا الشهر' : '+4 this month'}</span>
           </motion.div>
@@ -168,6 +169,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.09 }}
             style={{
               background: 'linear-gradient(160deg, #3A93F7 0%, #1A6FE0 100%)',
@@ -182,7 +184,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           >
             <span style={{ fontSize: 14, color: '#DCEAFD' }}>{isAr ? 'سجّلوا اليوم' : 'Recorded Today'}</span>
             <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>
-              {36 + recordedTodayCount}
+              <CountUpNumber value={36 + recordedTodayCount} />
             </span>
             <span style={{ fontSize: 13, color: '#DCEAFD' }}>{isAr ? `من ${41 + patients.length} مريض` : `of ${41 + patients.length} patients`}</span>
           </motion.div>
@@ -190,6 +192,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.14 }}
             style={{
               background: 'var(--surface)',
@@ -203,7 +206,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           >
             <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'تحتاج مراجعة' : 'Needs Review'}</span>
             <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>
-              {activeAlerts.length}
+              <CountUpNumber value={activeAlerts.length} />
             </span>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تغيّر عن خط الأساس' : 'Shift from baseline'}</span>
           </motion.div>
@@ -211,6 +214,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.19 }}
             style={{
               background: 'var(--surface)',
@@ -223,7 +227,17 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
             }}
           >
             <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'متوسط الالتزام' : 'Avg. Adherence'}</span>
-            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>89%</span>
+            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>
+              <CountUpNumber value={89} suffix="%" />
+            </span>
+            <div style={{ height: 5, background: 'var(--surface-muted)', borderRadius: 999, overflow: 'hidden' }}>
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: '89%' }}
+                transition={{ duration: 0.8, delay: 0.2 }}
+                style={{ height: '100%', background: '#13865A', borderRadius: 999 }}
+              />
+            </div>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'آخر 30 يوم' : 'Last 30 days'}</span>
           </motion.div>
         </div>
@@ -238,24 +252,42 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
             { id: 'watch', label: isAr ? 'يحتاج متابعة' : 'Follow-up' },
             { id: 'stable', label: isAr ? 'مستقر' : 'Stable' },
             { id: 'missed', label: isAr ? 'لم يسجّل' : 'Missed' },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setStatusFilter(f.id)}
-              style={{
-                border: '1px solid var(--border)',
-                background: statusFilter === f.id ? '#1A7CF0' : '#FFFFFF',
-                color: statusFilter === f.id ? '#FFFFFF' : '#3A4352',
-                padding: '8px 16px',
-                borderRadius: 999,
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {f.label}
-            </button>
-          ))}
+          ].map((f) => {
+            const active = statusFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                onClick={() => setStatusFilter(f.id)}
+                style={{
+                  position: 'relative',
+                  border: active ? '1px solid transparent' : '1px solid var(--border)',
+                  background: active ? 'transparent' : 'var(--surface)',
+                  color: active ? '#FFFFFF' : 'var(--ink-secondary)',
+                  padding: '8px 16px',
+                  borderRadius: 999,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'color 0.2s ease',
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="doctor-filter-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 999,
+                      background: '#1A7CF0',
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                <span style={{ position: 'relative', zIndex: 1 }}>{f.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -304,7 +336,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
                   onClick={() => setSortBy(s.id)}
                   style={{
                     border: 'none',
-                    background: sortBy === s.id ? '#FFFFFF' : 'transparent',
+                    background: sortBy === s.id ? 'var(--surface)' : 'transparent',
                     fontSize: 13,
                     fontWeight: sortBy === s.id ? 700 : 400,
                     padding: '8px 14px',
@@ -364,7 +396,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
                             height: 38,
                             borderRadius: '50%',
                             background: 'var(--primary-soft)',
-                            color: '#0B5BC4',
+                            color: 'var(--primary-dark)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -412,7 +444,9 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span
+              <motion.span
+                animate={{ scale: [1, 1.4, 1], opacity: [1, 0.45, 1] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                 style={{
                   width: 10,
                   height: 10,
@@ -425,49 +459,57 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
 
             {patients
               .filter((p) => p.status === 'notable')
-              .map((p) => (
-                <Link
+              .map((p, idx) => (
+                <motion.div
                   key={p.id}
-                  to={`/doctor/patient/${p.id}`}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    background: 'var(--surface)',
-                    border: '1px solid #F6DDB8',
-                    borderRadius: 20,
-                    padding: 18,
-                    textDecoration: 'none',
-                    color: 'var(--ink)',
-                  }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.08 * idx }}
+                  whileHover={{ y: -3, boxShadow: '0 14px 28px -14px rgba(217,130,15,0.35)' }}
+                  style={{ borderRadius: 20 }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 16, fontWeight: 700 }}>
-                      {p.name} · {p.age}
-                    </span>
-                    <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{p.alertTime}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: 'var(--ink-secondary)' }}>
-                    {p.alertSummary}
-                  </p>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {p.alertTags.map((tag) => (
-                      <span
-                        key={tag}
-                        style={{
-                          background: 'var(--warn-bg)',
-                          color: '#8A4B05',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                        }}
-                      >
-                        {tag}
+                  <Link
+                    to={`/doctor/patient/${p.id}`}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                      background: 'var(--surface)',
+                      border: '1px solid rgba(217, 130, 15, 0.4)',
+                      borderRadius: 20,
+                      padding: 18,
+                      textDecoration: 'none',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: 16, fontWeight: 700 }}>
+                        {p.name} · {p.age}
                       </span>
-                    ))}
-                  </div>
-                </Link>
+                      <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{p.alertTime}</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.7, color: 'var(--ink-secondary)' }}>
+                      {p.alertSummary}
+                    </p>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {p.alertTags.map((tag) => (
+                        <span
+                          key={tag}
+                          style={{
+                            background: 'var(--warn-bg)',
+                            color: 'var(--warn-ink)',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            padding: '4px 10px',
+                            borderRadius: 999,
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </Link>
+                </motion.div>
               ))}
 
             <Link
@@ -511,7 +553,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
       </div>
 
       <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
-        {isAr ? 'مؤشرات ونس أداة مساندة لقرار الطبيب، ولا تمثل تشخيصاً.' : 'Wans indicators support clinical judgment and do not constitute a medical diagnosis.'}
+        {isAr ? 'مؤشرات VoxMind أداة مساندة لقرار الطبيب، ولا تمثل تشخيصاً.' : 'VoxMind indicators support clinical judgment and do not constitute a medical diagnosis.'}
       </p>
     </>
   );

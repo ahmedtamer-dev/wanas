@@ -323,7 +323,7 @@ export default function FamilyApp() {
                                 width: 34,
                                 height: 34,
                                 borderRadius: '50%',
-                                background: d.done ? '#1A7CF0' : '#EEF2F8',
+                                background: d.done ? '#1A7CF0' : 'var(--surface-muted)',
                                 border: d.done ? 'none' : '1.5px dashed #A7B3C6',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -369,7 +369,7 @@ export default function FamilyApp() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Sparkles size={18} color="#1A7CF0" />
-                      <span style={{ fontSize: 16, fontWeight: 700 }}>{isAr ? 'ملخص ونس' : 'Wans Summary'}</span>
+                      <span style={{ fontSize: 16, fontWeight: 700 }}>{isAr ? 'ملخص VoxMind' : 'VoxMind Summary'}</span>
                     </div>
                     <p style={{ margin: 0, fontSize: 15, lineHeight: 1.75, color: 'var(--ink-secondary)' }}>
                       {isAr ? 'كلام بابا هذا الأسبوع قريب من معدله المعتاد. اتكلم كتير عن الجنينة وزيارة أحفاده يوم الجمعة. لا يوجد ما يستدعي القلق.' : 'Dad\'s speech this week is close to his usual baseline. He talked happily about the garden and Friday\'s family visit. No concerns.'}
@@ -476,9 +476,9 @@ export default function FamilyApp() {
                           style={{
                             alignSelf: isFamily ? 'flex-start' : 'flex-end',
                             maxWidth: '88%',
-                            background: isFamily ? '#1A7CF0' : '#FFFFFF',
+                            background: isFamily ? '#1A7CF0' : 'var(--surface)',
                             color: isFamily ? '#FFFFFF' : 'var(--ink)',
-                            border: isFamily ? 'none' : '1px solid #E3EAF3',
+                            border: isFamily ? 'none' : '1px solid var(--border)',
                             borderRadius: 18,
                             padding: '12px 14px',
                             fontSize: 14,
@@ -563,7 +563,7 @@ export default function FamilyApp() {
                         height: 54,
                         borderRadius: '50%',
                         background: 'var(--primary-soft)',
-                        color: '#0B5BC4',
+                        color: 'var(--primary-dark)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -810,7 +810,7 @@ export default function FamilyApp() {
                     gap: 4,
                     minHeight: 50,
                     justifyContent: 'center',
-                    color: active ? '#1A7CF0' : '#5B6474',
+                    color: active ? '#1A7CF0' : 'var(--ink-muted)',
                     fontSize: 13,
                     fontWeight: active ? 700 : 500,
                     cursor: 'pointer',

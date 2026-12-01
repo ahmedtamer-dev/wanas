@@ -12,10 +12,8 @@ import {
   CheckCircle2,
   Copy,
   LogOut,
-  Sun,
-  Moon,
 } from 'lucide-react';
-import { ZekraLogo, LangToggle } from '../../components/Brand';
+import { ZekraLogo, LangToggle, ThemeIcon } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 export default function DoctorLayout({ children, inviteModalOpen, setInviteModalOpen }) {
@@ -115,6 +113,7 @@ export default function DoctorLayout({ children, inviteModalOpen, setInviteModal
               key={item.to}
               to={item.to}
               style={{
+                position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
@@ -123,30 +122,43 @@ export default function DoctorLayout({ children, inviteModalOpen, setInviteModal
                 textDecoration: 'none',
                 fontSize: 15,
                 fontWeight: item.active ? 700 : 500,
-                background: item.active
-                  ? 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)'
-                  : 'transparent',
-                color: item.active ? '#FFFFFF' : '#3A4352',
-                boxShadow: item.active ? '0 10px 22px -10px rgba(26,124,240,0.7)' : 'none',
+                color: item.active ? '#FFFFFF' : 'var(--ink-secondary)',
+                transition: 'color 0.2s ease',
               }}
             >
-              {item.icon}
-              <span>{item.label}</span>
-              {typeof item.badge === 'number' && item.badge > 0 && (
-                <span
+              {item.active && (
+                <motion.span
+                  layoutId="doctor-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   style={{
-                    marginInlineStart: 'auto',
-                    background: item.active ? 'rgba(255,255,255,0.22)' : '#FFF1DE',
-                    color: item.active ? '#FFFFFF' : '#8A4B05',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: '2px 8px',
-                    borderRadius: 999,
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 14,
+                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                    boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
+                    zIndex: 0,
                   }}
-                >
-                  {item.badge}
-                </span>
+                />
               )}
+              <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+                {item.icon}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && item.badge > 0 && (
+                  <span
+                    style={{
+                      marginInlineStart: 'auto',
+                      background: item.active ? 'rgba(255,255,255,0.22)' : 'var(--warn-bg)',
+                      color: item.active ? '#FFFFFF' : 'var(--warn-ink)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </span>
             </Link>
           ))}
 
@@ -183,53 +195,57 @@ export default function DoctorLayout({ children, inviteModalOpen, setInviteModal
                 <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{isAr ? 'استشاري مخ وأعصاب' : 'Neurology Consultant'}</span>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <LangToggle style={{ padding: '7px 10px', borderRadius: 12, fontSize: 12 }} />
-              <button
-                onClick={toggleDarkMode}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-soft)',
-                  color: 'var(--ink)',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {darkMode ? <Sun size={14} color="#FBBF24" /> : <Moon size={14} color="#1A7CF0" />}
-                {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
-              </button>
-              <button
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-soft)',
-                  color: '#EF4444',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <LogOut size={14} />
-                {isAr ? 'خروج' : 'Logout'}
-              </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <LangToggle dropUp style={{ width: '100%' }} />
+              <div style={{ display: 'flex', gap: 8 }}>
+                <motion.button
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={toggleDarkMode}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    padding: '8px 10px',
+                    borderRadius: 12,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-soft)',
+                    color: 'var(--ink)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ThemeIcon darkMode={darkMode} size={14} />
+                  {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
+                </motion.button>
+                <button
+                  onClick={() => {
+                    logout();
+                    navigate('/login');
+                  }}
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    padding: '8px 10px',
+                    borderRadius: 12,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-soft)',
+                    color: '#EF4444',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={14} />
+                  {isAr ? 'خروج' : 'Logout'}
+                </button>
+              </div>
             </div>
           </div>
         </aside>
@@ -312,7 +328,7 @@ export default function DoctorLayout({ children, inviteModalOpen, setInviteModal
                       alignItems: 'center',
                       gap: 10,
                       background: 'var(--primary-soft)',
-                      color: '#0B5BC4',
+                      color: 'var(--primary-dark)',
                       padding: '10px 20px',
                       borderRadius: 14,
                       fontSize: 20,

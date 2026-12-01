@@ -17,14 +17,12 @@ import {
   RefreshCw,
   Sparkles,
   Volume2,
-  Sun,
-  Moon,
   Activity,
   PhoneOff,
   Settings,
   X,
 } from 'lucide-react';
-import { ZekraLogo, AnimatedWaveform, LangToggle } from '../components/Brand';
+import { ZekraLogo, AnimatedWaveform, LangToggle, ThemeIcon } from '../components/Brand';
 import { DAILY_PROMPTS } from '../data/mockData';
 import { useZekra } from '../context/ZekraContext';
 
@@ -249,7 +247,9 @@ export default function MobileShowcasePage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <LangToggle />
-            <button
+            <motion.button
+              whileHover={{ y: -1, scale: 1.04 }}
+              whileTap={{ scale: 0.94 }}
               onClick={toggleDarkMode}
               aria-label="تبديل الوضع"
               style={{
@@ -265,8 +265,8 @@ export default function MobileShowcasePage() {
                 cursor: 'pointer',
               }}
             >
-              {darkMode ? <Sun size={17} color="#FBBF24" /> : <Moon size={17} color="#1A7CF0" />}
-            </button>
+              <ThemeIcon darkMode={darkMode} size={17} />
+            </motion.button>
             <Link
               to="/family"
               style={{
@@ -749,17 +749,40 @@ export default function MobileShowcasePage() {
                 </div>
                 <p style={{ margin: '8px 0 0', fontSize: 18, color: '#DCEAFD' }}>{isAr ? 'بسمعك… خد راحتك' : 'Listening… take your time'}</p>
 
-                {/* Real-time Mic Frequency Bars */}
+                {/* Real-time Mic Frequency Bars with expanding sonar rings */}
                 <div
                   style={{
                     marginTop: 28,
-                    height: 115,
+                    height: 120,
+                    position: 'relative',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 4,
+                    width: '100%',
                   }}
                 >
+                  {[0, 1].map((ring) => (
+                    <motion.span
+                      key={ring}
+                      aria-hidden="true"
+                      animate={{ scale: [0.8, 1.55], opacity: [0.35, 0] }}
+                      transition={{
+                        duration: 2,
+                        repeat: Infinity,
+                        delay: ring * 0.9,
+                        ease: 'easeOut',
+                      }}
+                      style={{
+                        position: 'absolute',
+                        width: 120,
+                        height: 120,
+                        borderRadius: '50%',
+                        border: '2px solid rgba(255,255,255,0.45)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  ))}
                   {bars.map((h, i) => (
                     <span
                       key={i}
@@ -769,6 +792,8 @@ export default function MobileShowcasePage() {
                         borderRadius: 5,
                         background: 'rgba(255,255,255,0.92)',
                         transition: 'height 0.08s ease',
+                        position: 'relative',
+                        zIndex: 1,
                       }}
                     />
                   ))}
@@ -1123,11 +1148,11 @@ export default function MobileShowcasePage() {
           <h1 style={{ margin: 0, fontSize: 'clamp(30px, 3.8vw, 44px)', fontWeight: 900, lineHeight: 1.2 }}>
             {isAr ? (
               <>
-                جرّب تطبيق <span style={{ color: 'var(--primary)' }}>ونس</span> بصوتك الحقيقي
+                جرّب تطبيق <span style={{ color: 'var(--primary)' }}>VoxMind</span> بصوتك الحقيقي
               </>
             ) : (
               <>
-                Try <span style={{ color: 'var(--primary)' }}>Wans</span> with Your Real Voice
+                Try <span style={{ color: 'var(--primary)' }}>VoxMind</span> with Your Real Voice
               </>
             )}
           </h1>

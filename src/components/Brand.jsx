@@ -1,32 +1,93 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Globe } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useScroll, useSpring, useInView } from 'framer-motion';
+import { Globe, Sun, Moon } from 'lucide-react';
 import { useZekra } from '../context/ZekraContext';
 
-export function LangToggle({ style = {} }) {
-  const { lang, toggleLang } = useZekra();
+export function ThemeIcon({ darkMode, size = 17 }) {
   return (
-    <button
-      onClick={toggleLang}
-      aria-label={lang === 'ar' ? 'Switch to English' : 'التبديل للعربية'}
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={darkMode ? 'sun' : 'moon'}
+        initial={{ opacity: 0, rotate: -90, scale: 0.65 }}
+        animate={{ opacity: 1, rotate: 0, scale: 1 }}
+        exit={{ opacity: 0, rotate: 90, scale: 0.65 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        {darkMode ? <Sun size={size} color="#FBBF24" /> : <Moon size={size} color="#1A7CF0" />}
+      </motion.span>
+    </AnimatePresence>
+  );
+}
+
+export function LangToggle({ style = {}, darkSurface = false, dropUp: _dropUp = false }) {
+  const { lang, setLang, darkMode } = useZekra();
+  const isDark = darkMode || darkSurface;
+  const isAr = lang === 'ar';
+  const nextLabel = isAr ? 'EN' : 'عربي';
+  const labelFont = isAr
+    ? "'Plus Jakarta Sans', 'Alexandria', sans-serif"
+    : "'Alexandria', 'Plus Jakarta Sans', sans-serif";
+
+  return (
+    <motion.button
+      type="button"
+      onClick={() => setLang(isAr ? 'en' : 'ar')}
+      whileHover={{
+        y: -1,
+        borderColor: isDark ? 'rgba(96, 165, 250, 0.55)' : '#CBD5E1',
+        boxShadow: isDark
+          ? '0 4px 14px -4px rgba(0, 0, 0, 0.45)'
+          : '0 4px 12px -4px rgba(15, 23, 42, 0.1)',
+      }}
+      whileTap={{ scale: 0.96 }}
+      aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
+      title={isAr ? 'Switch to English' : 'التبديل إلى العربية'}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
-        padding: '8px 13px',
+        justifyContent: 'center',
+        gap: 8,
+        padding: '8px 16px',
+        minHeight: 38,
         borderRadius: 999,
-        border: '1px solid var(--border)',
-        background: 'var(--surface)',
-        color: 'var(--ink)',
-        fontSize: 13,
-        fontWeight: 700,
+        border: isDark ? '1px solid rgba(148, 163, 184, 0.28)' : '1px solid var(--border)',
+        background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'var(--surface)',
+        color: isDark ? '#F8FAFC' : 'var(--ink)',
+        fontFamily: labelFont,
+        fontSize: 14.5,
+        fontWeight: 500,
+        lineHeight: 1.25,
         cursor: 'pointer',
+        flexShrink: 0,
+        boxShadow: isDark
+          ? '0 2px 8px -2px rgba(0, 0, 0, 0.3)'
+          : '0 1px 2px rgba(15, 23, 42, 0.04)',
+        transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease',
         ...style,
       }}
     >
-      <Globe size={15} color="#1A7CF0" />
-      <span>{lang === 'ar' ? 'EN' : 'عربي'}</span>
-    </button>
+      <Globe size={16} strokeWidth={1.65} style={{ opacity: 0.88, flexShrink: 0 }} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={nextLabel}
+          lang={isAr ? 'en' : 'ar'}
+          dir={isAr ? 'ltr' : 'rtl'}
+          initial={{ opacity: 0, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -3 }}
+          transition={{ duration: 0.14 }}
+          style={{
+            display: 'inline-block',
+            fontFamily: labelFont,
+            fontWeight: 500,
+            letterSpacing: isAr ? '0.02em' : 0,
+          }}
+        >
+          {nextLabel}
+        </motion.span>
+      </AnimatePresence>
+    </motion.button>
   );
 }
 
@@ -37,11 +98,65 @@ const BADGE_EN = {
   'للمريض والعائلة': 'Patient & Family',
 };
 
+export function ScrollProgressBar() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 180, damping: 28, restDelta: 0.001 });
+  return (
+    <motion.div
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 3,
+        background: 'linear-gradient(90deg, #1A7CF0, #60A5FA, #7A5CE0)',
+        transformOrigin: '0%',
+        scaleX,
+        zIndex: 200,
+      }}
+    />
+  );
+}
+
+export function CountUpNumber({ value, suffix = '', duration = 1.1 }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, amount: 0.4 });
+  const target = Number(value) || 0;
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!inView) return;
+    let start = null;
+    let raf;
+    const step = (ts) => {
+      if (!start) start = ts;
+      const pct = Math.min(1, (ts - start) / (duration * 1000));
+      const eased = 1 - Math.pow(1 - pct, 3);
+      setDisplay(Math.round(eased * target));
+      if (pct < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, target, duration]);
+
+  return (
+    <span ref={ref}>
+      {display}
+      {suffix}
+    </span>
+  );
+}
+
 export function ZekraLogo({ size = 34, dark = false, badge }) {
   const { isAr } = useZekra();
   const displayBadge = isAr ? badge : BADGE_EN[badge] || badge;
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+    <motion.div
+      whileHover={{ scale: 1.03 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 24 }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}
+    >
       <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
         <rect width="34" height="34" rx="10" fill={dark ? '#7CC0FF' : '#1A7CF0'} />
         <path
@@ -59,7 +174,7 @@ export function ZekraLogo({ size = 34, dark = false, badge }) {
           color: dark ? '#F7FAFE' : 'var(--ink)',
         }}
       >
-        {isAr ? 'ونس' : 'Wans'}
+        VoxMind
       </span>
       {displayBadge && (
         <span
@@ -75,7 +190,7 @@ export function ZekraLogo({ size = 34, dark = false, badge }) {
           {displayBadge}
         </span>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -139,10 +254,10 @@ export function StatusPill({ status }) {
 export function FadeUp({ children, delay = 0, style = {}, className = '' }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
       style={style}
       className={className}
     >
@@ -154,9 +269,13 @@ export function FadeUp({ children, delay = 0, style = {}, className = '' }) {
 export function InteractiveCard({ children, style = {}, onClick, className = '' }) {
   return (
     <motion.div
-      whileHover={{ y: -3, boxShadow: '0 18px 38px -18px rgba(14, 23, 38, 0.18)' }}
-      whileTap={onClick ? { scale: 0.99 } : undefined}
-      transition={{ duration: 0.2 }}
+      whileHover={{
+        y: -5,
+        scale: 1.01,
+        boxShadow: '0 22px 44px -18px rgba(26, 124, 240, 0.25)',
+      }}
+      whileTap={onClick ? { scale: 0.98 } : undefined}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       onClick={onClick}
       style={style}
       className={className}

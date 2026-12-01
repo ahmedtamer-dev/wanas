@@ -7,8 +7,6 @@ import {
   MessageSquare,
   Settings,
   LogOut,
-  Sun,
-  Moon,
   Flame,
   Sparkles,
   Check,
@@ -17,7 +15,7 @@ import {
   Send,
   CheckCircle2,
 } from 'lucide-react';
-import { ZekraLogo, AnimatedWaveform, StatusPill, LangToggle } from '../../components/Brand';
+import { ZekraLogo, AnimatedWaveform, StatusPill, LangToggle, ThemeIcon } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 const WEEK_DAYS = [
@@ -111,6 +109,7 @@ export default function PatientDashboard() {
               key={item.id}
               onClick={() => setTab(item.id)}
               style={{
+                position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
@@ -120,16 +119,30 @@ export default function PatientDashboard() {
                 textAlign: 'right',
                 fontSize: 15,
                 fontWeight: active ? 700 : 500,
-                background: active
-                  ? 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)'
-                  : 'transparent',
+                background: 'transparent',
                 color: active ? '#FFFFFF' : 'var(--ink-secondary)',
-                boxShadow: active ? '0 10px 22px -10px rgba(26,124,240,0.7)' : 'none',
                 cursor: 'pointer',
+                transition: 'color 0.2s ease',
               }}
             >
-              {item.icon}
-              <span>{item.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="patient-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 14,
+                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                    boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12 }}>
+                {item.icon}
+                <span>{item.label}</span>
+              </span>
             </button>
           );
         })}
@@ -168,53 +181,57 @@ export default function PatientDashboard() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 6 }}>
-            <LangToggle style={{ padding: '7px 10px', borderRadius: 12, fontSize: 12 }} />
-            <button
-              onClick={toggleDarkMode}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '8px 10px',
-                borderRadius: 12,
-                border: '1px solid var(--border)',
-                background: 'var(--surface-soft)',
-                color: 'var(--ink)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {darkMode ? <Sun size={14} color="#FBBF24" /> : <Moon size={14} color="#1A7CF0" />}
-              {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
-            </button>
-            <button
-              onClick={() => {
-                logout();
-                navigate('/login');
-              }}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '8px 10px',
-                borderRadius: 12,
-                border: '1px solid var(--border)',
-                background: 'var(--surface-soft)',
-                color: '#EF4444',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <LogOut size={14} />
-              {isAr ? 'خروج' : 'Logout'}
-            </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <LangToggle dropUp style={{ width: '100%' }} />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <motion.button
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={toggleDarkMode}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  padding: '8px 10px',
+                  borderRadius: 12,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-soft)',
+                  color: 'var(--ink)',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <ThemeIcon darkMode={darkMode} size={14} />
+                {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
+              </motion.button>
+              <button
+                onClick={() => {
+                  logout();
+                  navigate('/login');
+                }}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  padding: '8px 10px',
+                  borderRadius: 12,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-soft)',
+                  color: '#EF4444',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <LogOut size={14} />
+                {isAr ? 'خروج' : 'Logout'}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -331,7 +348,7 @@ export default function PatientDashboard() {
               <div style={{ flex: '1 1 360px', background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Sparkles size={19} color="#1A7CF0" />
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isAr ? 'ملخص ونس المطمئن' : 'Wans Weekly Reassurance'}</h2>
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isAr ? 'ملخص VoxMind المطمئن' : 'VoxMind Weekly Reassurance'}</h2>
                 </div>
                 <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: 'var(--ink-secondary)' }}>
                   {isAr ? 'كلام الحاج محمود هذا الأسبوع قريب من معدله المعتاد. اتكلم عن الجنينة وزيارة أحفاده يوم الجمعة. د. سارة اطّلعت على التسجيلات وتتابع الحالة بانتظام.' : 'Mahmoud\'s speech this week is close to his usual baseline. Dr. Sara reviewed the recordings and continues regular monitoring.'}

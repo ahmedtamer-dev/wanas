@@ -262,25 +262,43 @@ export default function DoctorPatientDetail() {
                 { id: '4w', label: isAr ? '4 أسابيع' : '4 Weeks' },
                 { id: '12w', label: isAr ? '12 أسبوع' : '12 Weeks' },
                 { id: '6m', label: isAr ? '6 شهور' : '6 Months' },
-              ].map((tf) => (
-                <button
-                  key={tf.id}
-                  onClick={() => setTimeframe(tf.id)}
-                  style={{
-                    border: 'none',
-                    background: timeframe === tf.id ? '#FFFFFF' : 'transparent',
-                    fontSize: 13,
-                    fontWeight: timeframe === tf.id ? 700 : 400,
-                    padding: '7px 14px',
-                    borderRadius: 999,
-                    color: timeframe === tf.id ? 'var(--ink)' : 'var(--ink-muted)',
-                    boxShadow: timeframe === tf.id ? '0 2px 6px rgba(14,23,38,0.08)' : 'none',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {tf.label}
-                </button>
-              ))}
+              ].map((tf) => {
+                const active = timeframe === tf.id;
+                return (
+                  <button
+                    key={tf.id}
+                    onClick={() => setTimeframe(tf.id)}
+                    style={{
+                      position: 'relative',
+                      border: 'none',
+                      background: 'transparent',
+                      fontSize: 13,
+                      fontWeight: active ? 700 : 500,
+                      padding: '7px 14px',
+                      borderRadius: 999,
+                      color: active ? 'var(--ink)' : 'var(--ink-muted)',
+                      cursor: 'pointer',
+                      transition: 'color 0.2s ease',
+                    }}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="detail-timeframe-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          borderRadius: 999,
+                          background: 'var(--surface)',
+                          boxShadow: '0 2px 6px rgba(14,23,38,0.08)',
+                          zIndex: 0,
+                        }}
+                      />
+                    )}
+                    <span style={{ position: 'relative', zIndex: 1 }}>{tf.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -305,10 +323,10 @@ export default function DoctorPatientDetail() {
 
           <div style={{ position: 'relative' }}>
             <svg viewBox="0 0 760 240" width="100%" height="240" preserveAspectRatio="none">
-              <rect x="0" y="52" width="760" height="44" fill="#E6F1FE" opacity="0.6" />
-              <path d="M0 40H760M0 100H760M0 160H760M0 220H760" stroke="#EEF2F8" strokeWidth="1" />
+              <rect x="0" y="52" width="760" height="44" fill="var(--primary-soft)" opacity="0.6" />
+              <path d="M0 40H760M0 100H760M0 160H760M0 220H760" stroke="var(--border-soft)" strokeWidth="1" />
               {patient.status === 'notable' && (
-                <rect x="484" y="0" width="276" height="240" fill="#FFF6EA" />
+                <rect x="484" y="0" width="276" height="240" fill="var(--warn-bg)" />
               )}
               <motion.path
                 key={`f-${timeframe}`}
@@ -349,38 +367,47 @@ export default function DoctorPatientDetail() {
               {trend.fluency.map((y, i) => {
                 const x = (i * 760) / Math.max(1, trend.fluency.length - 1);
                 return (
-                  <circle
-                    key={i}
+                  <motion.circle
+                    key={`${timeframe}-${i}`}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.2 + i * 0.05, type: 'spring', stiffness: 320, damping: 20 }}
                     cx={x}
                     cy={y}
                     r={hoveredIdx === i ? 7 : 4}
                     fill="#FFFFFF"
                     stroke="#1A7CF0"
                     strokeWidth="2.5"
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', transformOrigin: `${x}px ${y}px` }}
                     onMouseEnter={() => setHoveredIdx(i)}
                     onMouseLeave={() => setHoveredIdx(null)}
                   />
                 );
               })}
             </svg>
-            {hoveredIdx !== null && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 8,
-                  left: 16,
-                  background: '#0E1726',
-                  color: '#FFFFFF',
-                  padding: '6px 12px',
-                  borderRadius: 10,
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                {trend.labels[hoveredIdx]} · {isAr ? 'مؤشر الطلاقة' : 'Fluency Index'}: {Math.round(180 - trend.fluency[hoveredIdx])}
-              </div>
-            )}
+            <AnimatePresence>
+              {hoveredIdx !== null && (
+                <motion.div
+                  initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                  transition={{ duration: 0.14 }}
+                  style={{
+                    position: 'absolute',
+                    top: 8,
+                    left: 16,
+                    background: '#0E1726',
+                    color: '#FFFFFF',
+                    padding: '6px 12px',
+                    borderRadius: 10,
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {trend.labels[hoveredIdx]} · {isAr ? 'مؤشر الطلاقة' : 'Fluency Index'}: {Math.round(180 - trend.fluency[hoveredIdx])}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           <div dir="ltr" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-muted)' }}>
@@ -422,7 +449,7 @@ export default function DoctorPatientDetail() {
                   style={{
                     fontSize: 13,
                     fontWeight: 700,
-                    color: m.tone === 'warn' ? '#8A4B05' : '#0E6B45',
+                    color: m.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)',
                   }}
                 >
                   {m.delta}
@@ -474,8 +501,8 @@ export default function DoctorPatientDetail() {
                   key={rec.id}
                   onClick={() => setSelectedRecId(rec.id)}
                   style={{
-                    background: active ? '#E6F1FE' : '#FFFFFF',
-                    border: active ? '1px solid #B9D7FB' : '1px solid #E6ECF4',
+                    background: active ? 'var(--primary-soft)' : 'var(--surface)',
+                    border: active ? '1px solid var(--primary)' : '1px solid var(--border-soft)',
                     borderRadius: 14,
                     padding: '12px 14px',
                     display: 'flex',
@@ -491,8 +518,8 @@ export default function DoctorPatientDetail() {
                       width: 34,
                       height: 34,
                       borderRadius: '50%',
-                      background: active ? '#1A7CF0' : '#EEF2F8',
-                      color: active ? '#FFFFFF' : '#3A4352',
+                      background: active ? '#1A7CF0' : 'var(--surface-muted)',
+                      color: active ? '#FFFFFF' : 'var(--ink-secondary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -509,7 +536,7 @@ export default function DoctorPatientDetail() {
                     <span
                       style={{
                         background: 'var(--warn-bg)',
-                        color: '#8A4B05',
+                        color: 'var(--warn-ink)',
                         fontSize: 11,
                         fontWeight: 700,
                         padding: '3px 8px',
@@ -606,8 +633,8 @@ export default function DoctorPatientDetail() {
                     key={idx}
                     title={seg.highlight}
                     style={{
-                      background: '#FFE9C7',
-                      color: '#6B3A02',
+                      background: 'var(--warn-bg)',
+                      color: 'var(--warn-ink)',
                       borderRadius: 6,
                       padding: '1px 6px',
                       marginInline: 2,
@@ -627,8 +654,8 @@ export default function DoctorPatientDetail() {
                 <span
                   key={t.label}
                   style={{
-                    background: t.tone === 'warn' ? '#FFF1DE' : '#E5F6EE',
-                    color: t.tone === 'warn' ? '#8A4B05' : '#0E6B45',
+                    background: t.tone === 'warn' ? 'var(--warn-bg)' : 'var(--ok-bg)',
+                    color: t.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)',
                     padding: '5px 12px',
                     borderRadius: 999,
                     fontWeight: 700,
@@ -826,7 +853,7 @@ export default function DoctorPatientDetail() {
                   <div key={m.label} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 10 }}>
                     <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{m.label}</div>
                     <div style={{ fontSize: 17, fontWeight: 900 }}>{m.value}</div>
-                    <div style={{ fontSize: 12, color: m.tone === 'warn' ? '#8A4B05' : '#0E6B45' }}>
+                    <div style={{ fontSize: 12, color: m.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)' }}>
                       {m.delta}
                     </div>
                   </div>

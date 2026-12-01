@@ -22,10 +22,19 @@ import {
   X,
   MoreVertical,
   Flame,
-  Sun,
-  Moon,
+  ArrowUp,
+  Mail,
 } from 'lucide-react';
-import { ZekraLogo, FadeUp, AnimatedWaveform, LangToggle } from '../components/Brand';
+import {
+  ZekraLogo,
+  FadeUp,
+  InteractiveCard,
+  AnimatedWaveform,
+  LangToggle,
+  ThemeIcon,
+  ScrollProgressBar,
+  CountUpNumber,
+} from '../components/Brand';
 import { TOPIC_HINTS } from '../data/mockData';
 import { useZekra } from '../context/ZekraContext';
 
@@ -47,10 +56,10 @@ const TOPIC_QUESTIONS_EN = {
 
 const FAQ_ITEMS = [
   {
-    q: 'هل يشخّص ونس مرض الزهايمر؟',
-    qEn: 'Does Wans diagnose Alzheimer\'s disease?',
-    a: 'لا. ونس أداة متابعة مساندة ترصد التغيّرات في الكلام وتعرضها على الطبيب. التشخيص وقرار العلاج للطبيب المختص وحده.',
-    aEn: 'No. Wans is a supportive monitoring tool that tracks speech changes for the physician. Diagnosis and treatment belong solely to the specialist.',
+    q: 'هل يشخّص VoxMind مرض الزهايمر؟',
+    qEn: 'Does VoxMind diagnose Alzheimer\'s disease?',
+    a: 'لا. VoxMind أداة متابعة مساندة ترصد التغيّرات في الكلام وتعرضها على الطبيب. التشخيص وقرار العلاج للطبيب المختص وحده.',
+    aEn: 'No. VoxMind is a supportive monitoring tool that tracks speech changes for the physician. Diagnosis and treatment belong solely to the specialist.',
   },
   {
     q: 'كم دقيقة يحتاج المريض يومياً؟',
@@ -95,24 +104,27 @@ export default function LandingPage() {
 
   return (
     <div
-      dir="rtl"
+      dir={isAr ? 'rtl' : 'ltr'}
       style={{
-        fontFamily: "'Thmanyah Sans', Tahoma, sans-serif",
+        fontFamily: 'var(--font-sans)',
         background: 'var(--bg-landing)',
         color: 'var(--ink)',
         minHeight: '100vh',
-        overflowX: 'hidden',
+        overflowX: 'clip',
       }}
     >
+      <ScrollProgressBar />
       {/* ============ NAV ============ */}
       <header
         style={{
           position: 'sticky',
           top: 0,
-          zIndex: 40,
+          zIndex: 60,
           background: 'var(--header-glass)',
-          backdropFilter: 'blur(14px)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderBottom: '1px solid var(--border)',
+          boxShadow: '0 8px 28px -18px rgba(14, 23, 38, 0.18)',
         }}
       >
         <nav
@@ -161,7 +173,9 @@ export default function LandingPage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <LangToggle />
-            <button
+            <motion.button
+              whileHover={{ y: -1, scale: 1.05 }}
+              whileTap={{ scale: 0.94 }}
               onClick={toggleDarkMode}
               aria-label={darkMode ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
               style={{
@@ -177,8 +191,8 @@ export default function LandingPage() {
                 cursor: 'pointer',
               }}
             >
-              {darkMode ? <Sun size={17} color="#FBBF24" /> : <Moon size={17} color="#1A7CF0" />}
-            </button>
+              <ThemeIcon darkMode={darkMode} size={17} />
+            </motion.button>
             <Link
               to="/login"
               style={{
@@ -192,7 +206,7 @@ export default function LandingPage() {
                 fontSize: 14,
               }}
             >
-              {isAr ? 'دخول البوابة الطبية' : 'Portal Login'}
+              {isAr ? 'دخول النظام' : 'System Login'}
             </Link>
             <Link
               to="/try"
@@ -224,6 +238,37 @@ export default function LandingPage() {
             'radial-gradient(ellipse 60% 55% at 50% 100%, rgba(26,124,240,0.30) 0%, rgba(26,124,240,0) 70%), radial-gradient(ellipse 40% 40% at 10% 70%, rgba(120,190,255,0.28) 0%, rgba(120,190,255,0) 70%), radial-gradient(ellipse 40% 40% at 92% 60%, rgba(120,190,255,0.26) 0%, rgba(120,190,255,0) 70%), var(--bg-landing)',
         }}
       >
+        {/* Ambient breathing glow orbs */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.18, 1], opacity: [0.35, 0.6, 0.35] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            position: 'absolute',
+            top: -90,
+            right: '12%',
+            width: 340,
+            height: 340,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(58,147,247,0.32) 0%, rgba(58,147,247,0) 70%)',
+            pointerEvents: 'none',
+          }}
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.15, 1], opacity: [0.28, 0.5, 0.28] }}
+          transition={{ duration: 8.5, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
+          style={{
+            position: 'absolute',
+            top: 80,
+            left: '8%',
+            width: 280,
+            height: 280,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle, rgba(122,92,224,0.24) 0%, rgba(122,92,224,0) 70%)',
+            pointerEvents: 'none',
+          }}
+        />
         <div
           style={{
             maxWidth: 1240,
@@ -315,8 +360,8 @@ export default function LandingPage() {
             }}
           >
             {isAr
-              ? 'دقيقة صوت كل يوم يحكي فيها المريض عن يومه. ونس يحلل طريقة كلامه، يرصد أي تغيّر في الذاكرة مبكراً، ويضعه أمام طبيبه في لوحة متابعة واضحة.'
-              : 'One minute of voice each day sharing how their day went. Wans analyzes speech patterns, spots early memory shifts, and surfaces clear insights to their doctor.'}
+              ? 'دقيقة صوت كل يوم يحكي فيها المريض عن يومه. VoxMind يحلل طريقة كلامه، يرصد أي تغيّر في الذاكرة مبكراً، ويضعه أمام طبيبه في لوحة متابعة واضحة.'
+              : 'One minute of voice each day sharing how their day went. VoxMind analyzes speech patterns, spots early memory shifts, and surfaces clear insights to their doctor.'}
           </motion.p>
 
           <motion.div
@@ -427,7 +472,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>82</span>
+                  <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}><CountUpNumber value={82} /></span>
                   <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>/100</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
@@ -466,7 +511,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-                  <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}>12</span>
+                  <span style={{ fontSize: 30, fontWeight: 900, lineHeight: 1 }}><CountUpNumber value={12} /></span>
                   <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{isAr ? 'يوم' : 'days'}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
@@ -522,7 +567,7 @@ export default function LandingPage() {
                     flexShrink: 0,
                     fontSize: 16,
                     fontWeight: 900,
-                    color: '#0B5BC4',
+                    color: 'var(--primary-dark)',
                   }}
                 >
                   {isAr ? 'د.س' : 'DS'}
@@ -749,7 +794,7 @@ export default function LandingPage() {
           >
             <div style={{ flex: '1 1 360px', minWidth: 0 }}>
               <p style={{ margin: '0 0 14px', fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>
-                {isAr ? 'لماذا ونس؟' : 'Why Wans?'}
+                {isAr ? 'لماذا VoxMind؟' : 'Why VoxMind?'}
               </p>
               <h2
                 style={{
@@ -930,7 +975,7 @@ export default function LandingPage() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#9A5A0C',
+                  color: 'var(--warn-ink)',
                 }}
               >
                 <TrendingUp size={28} />
@@ -976,10 +1021,16 @@ export default function LandingPage() {
               {isAr ? 'ست إشارات في كل تسجيل' : 'Six signals in every recording'}
             </h2>
             <p style={{ margin: 0, fontSize: 18, lineHeight: 1.8, color: '#B4BFD0' }}>
-              {isAr ? 'لا يهتم ونس بما يقوله المريض بقدر ما يهتم بكيف يقوله. كل إشارة تُقاس يومياً وتُرسم على خط زمني أمام الطبيب.' : 'Wans focuses not on what the patient says, but how they say it. Every signal is measured daily on a clear timeline.'}
+              {isAr ? 'لا يهتم VoxMind بما يقوله المريض بقدر ما يهتم بكيف يقوله. كل إشارة تُقاس يومياً وتُرسم على خط زمني أمام الطبيب.' : 'VoxMind focuses not on what the patient says, but how they say it. Every signal is measured daily on a clear timeline.'}
             </p>
 
-            <div
+            <motion.div
+              animate={{
+                boxShadow: signalPlaying
+                  ? '0 0 0 1px rgba(124, 192, 255, 0.38), 0 20px 44px -18px rgba(26, 124, 240, 0.45)'
+                  : '0 0 0 1px rgba(255, 255, 255, 0.04)',
+              }}
+              transition={{ duration: 0.35 }}
               style={{
                 marginTop: 12,
                 background: '#18243A',
@@ -999,10 +1050,27 @@ export default function LandingPage() {
                   color: '#B4BFD0',
                 }}
               >
-                <span>{isAr ? 'تسجيل الثلاثاء' : 'Tuesday Recording'}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  {signalPlaying && (
+                    <motion.span
+                      animate={{ scale: [1, 1.35, 1], opacity: [1, 0.45, 1] }}
+                      transition={{ duration: 1.2, repeat: Infinity }}
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: '#38BDF8',
+                        display: 'inline-block',
+                      }}
+                    />
+                  )}
+                  {isAr ? 'تسجيل الثلاثاء' : 'Tuesday Recording'}
+                </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span>{isAr ? '0:52 د' : '0:52 min'}</span>
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.92 }}
                     onClick={() => setSignalPlaying((p) => !p)}
                     aria-label={signalPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
                     style={{
@@ -1019,7 +1087,7 @@ export default function LandingPage() {
                     }}
                   >
                     {signalPlaying ? <Pause size={14} /> : <Play size={14} />}
-                  </button>
+                  </motion.button>
                 </div>
               </div>
 
@@ -1035,21 +1103,44 @@ export default function LandingPage() {
 
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: '#E4EAF3' }}>
                 {isAr ? '«النهارده صحيت بدري وعملت الشاي و…' : '"This morning I woke up early, made tea, and…'}{' '}
-                <span
+                <motion.span
+                  animate={
+                    signalPlaying
+                      ? {
+                          backgroundColor: [
+                            'rgba(233,162,59,0.2)',
+                            'rgba(233,162,59,0.45)',
+                            'rgba(233,162,59,0.2)',
+                          ],
+                          scale: [1, 1.03, 1],
+                        }
+                      : { backgroundColor: 'rgba(233,162,59,0.22)', scale: 1 }
+                  }
+                  transition={{
+                    duration: 1.6,
+                    repeat: signalPlaying ? Infinity : 0,
+                    ease: 'easeInOut',
+                  }}
                   style={{
-                    background: 'rgba(233,162,59,0.22)',
+                    display: 'inline-block',
                     color: '#F3C77F',
                     borderRadius: 6,
                     padding: '0 6px',
                   }}
                 >
                   {isAr ? 'إمم… اسمه إيه' : 'umm… what\'s it called'}
-                </span>{' '}
+                </motion.span>{' '}
                 {isAr ? '… الجرنال، وقعدت في البلكونة»' : '… the newspaper, and sat on the balcony"'}
               </p>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
-                <span
+                <motion.span
+                  animate={
+                    signalPlaying
+                      ? { y: [0, -2, 0], boxShadow: ['0 0 0 rgba(233,162,59,0)', '0 0 12px rgba(233,162,59,0.38)', '0 0 0 rgba(233,162,59,0)'] }
+                      : { y: 0 }
+                  }
+                  transition={{ duration: 1.8, repeat: signalPlaying ? Infinity : 0 }}
                   style={{
                     background: 'rgba(233,162,59,0.16)',
                     color: '#F3C77F',
@@ -1058,8 +1149,14 @@ export default function LandingPage() {
                   }}
                 >
                   {isAr ? 'توقف 2.4 ث' : 'Pause 2.4s'}
-                </span>
-                <span
+                </motion.span>
+                <motion.span
+                  animate={
+                    signalPlaying
+                      ? { y: [0, -2, 0], boxShadow: ['0 0 0 rgba(233,162,59,0)', '0 0 12px rgba(233,162,59,0.38)', '0 0 0 rgba(233,162,59,0)'] }
+                      : { y: 0 }
+                  }
+                  transition={{ duration: 1.8, delay: 0.45, repeat: signalPlaying ? Infinity : 0 }}
                   style={{
                     background: 'rgba(233,162,59,0.16)',
                     color: '#F3C77F',
@@ -1068,9 +1165,9 @@ export default function LandingPage() {
                   }}
                 >
                   {isAr ? 'بحث عن كلمة' : 'Word finding'}
-                </span>
+                </motion.span>
               </div>
-            </div>
+            </motion.div>
           </div>
 
           <div
@@ -1110,18 +1207,26 @@ export default function LandingPage() {
                 title: isAr ? 'ترابط الحديث' : 'Discourse Coherence',
                 desc: isAr ? 'هل يكمل الفكرة؟ هل يتذكر أحداث الأمس والأسماء والأماكن؟' : 'Completing thoughts and recalling recent events, names, and places.',
               },
-            ].map((s) => (
-              <div
+            ].map((s, idx) => (
+              <motion.div
                 key={s.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: idx * 0.06 }}
+                whileHover={{ backgroundColor: '#132038', y: -2 }}
                 style={{
                   background: '#0E1726',
                   padding: 28,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 12,
+                  transition: 'background-color 0.2s ease',
                 }}
               >
-                <span
+                <motion.span
+                  animate={{ scale: [1, 1.35, 1], opacity: [0.75, 1, 0.75] }}
+                  transition={{ duration: 2.6, repeat: Infinity, delay: idx * 0.3 }}
                   style={{
                     width: 10,
                     height: 10,
@@ -1134,7 +1239,7 @@ export default function LandingPage() {
                 <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: '#B4BFD0' }}>
                   {s.desc}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -1174,7 +1279,7 @@ export default function LandingPage() {
               {isAr ? 'كل مرضاك في لوحة واحدة، والأهم يظهر أولاً' : 'All your patients in one dashboard, prioritized'}
             </h2>
             <p style={{ margin: 0, fontSize: 18, lineHeight: 1.8, color: 'var(--ink-muted)' }}>
-              {isAr ? 'يرتّب ونس المرضى حسب درجة التغيّر، فتبدأ يومك بمن يحتاجك فعلاً. اسمع أي تسجيل، واقرأ نصه، وشاهد الاتجاه على مدى شهور.' : 'Wans prioritizes patients by degree of change so you start your day with those who need you most.'}
+              {isAr ? 'يرتّب VoxMind المرضى حسب درجة التغيّر، فتبدأ يومك بمن يحتاجك فعلاً. اسمع أي تسجيل، واقرأ نصه، وشاهد الاتجاه على مدى شهور.' : 'VoxMind prioritizes patients by degree of change so you start your day with those who need you most.'}
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
               <Link
@@ -1378,7 +1483,7 @@ export default function LandingPage() {
                     }}
                   >
                     <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'مرضى نشطون' : 'Active Patients'}</span>
-                    <div style={{ fontSize: 30, fontWeight: 900, marginTop: 4 }}>48</div>
+                    <div style={{ fontSize: 30, fontWeight: 900, marginTop: 4 }}><CountUpNumber value={48} /></div>
                   </div>
                   <div
                     style={{
@@ -1389,7 +1494,7 @@ export default function LandingPage() {
                     }}
                   >
                     <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تسجيلات اليوم' : 'Today\'s Recordings'}</span>
-                    <div style={{ fontSize: 30, fontWeight: 900, marginTop: 4 }}>41</div>
+                    <div style={{ fontSize: 30, fontWeight: 900, marginTop: 4 }}><CountUpNumber value={41} /></div>
                   </div>
                   <div
                     style={{
@@ -1401,7 +1506,7 @@ export default function LandingPage() {
                   >
                     <span style={{ fontSize: 13, color: 'var(--warn-ink)' }}>{isAr ? 'تحتاج مراجعة' : 'Needs Review'}</span>
                     <div style={{ fontSize: 30, fontWeight: 900, marginTop: 4, color: 'var(--warn-ink)' }}>
-                      3
+                      <CountUpNumber value={3} />
                     </div>
                   </div>
                 </div>
@@ -1427,8 +1532,8 @@ export default function LandingPage() {
                       <span
                         style={{
                           fontSize: 12,
-                          background: '#FDF1E0',
-                          color: '#7A4508',
+                          background: 'var(--warn-bg)',
+                          color: 'var(--warn-ink)',
                           padding: '4px 10px',
                           borderRadius: 999,
                           fontWeight: 700,
@@ -1443,27 +1548,43 @@ export default function LandingPage() {
                     <svg viewBox="0 0 480 150" width="100%" height="150">
                       <path
                         d="M0 40H480M0 80H480M0 120H480"
-                        stroke="#EEF2F8"
+                        stroke="var(--border-soft)"
                         strokeWidth="1"
                       />
                       <path
                         d="M0 52 L44 48 L88 54 L132 46 L176 50 L220 47 L264 53 L308 58 L352 72 L396 84 L440 92 L480 98 L480 150 L0 150Z"
-                        fill="#E6F1FE"
+                        fill="var(--primary-soft)"
                         opacity="0.7"
                       />
-                      <path
+                      <motion.path
+                        initial={{ pathLength: 0 }}
+                        whileInView={{ pathLength: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.9, ease: 'easeOut' }}
                         d="M0 52 L44 48 L88 54 L132 46 L176 50 L220 47 L264 53 L308 58"
                         fill="none"
                         stroke="#1A7CF0"
                         strokeWidth="3"
                         strokeLinecap="round"
                       />
-                      <path
+                      <motion.path
+                        initial={{ pathLength: 0 }}
+                        whileInView={{ pathLength: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.65, delay: 0.65, ease: 'easeOut' }}
                         d="M308 58 L352 72 L396 84 L440 92 L480 98"
                         fill="none"
                         stroke="#C97A14"
                         strokeWidth="3"
                         strokeLinecap="round"
+                      />
+                      <motion.circle
+                        cx="440"
+                        cy="92"
+                        r="11"
+                        fill="rgba(201,122,20,0.22)"
+                        animate={{ scale: [1, 1.5, 1], opacity: [0.7, 0.15, 0.7] }}
+                        transition={{ duration: 1.8, repeat: Infinity }}
                       />
                       <circle cx="440" cy="92" r="6" fill="#FFFFFF" stroke="#C97A14" strokeWidth="3" />
                     </svg>
@@ -1486,24 +1607,42 @@ export default function LandingPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>{isAr ? 'مدة التوقف' : 'Pause Duration'}</span>
-                        <span style={{ color: '#9A5A0C', fontWeight: 700 }}>+38%</span>
+                        <span style={{ color: 'var(--warn-ink)', fontWeight: 700 }}>+38%</span>
                       </div>
-                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6 }}>
-                        <div style={{ width: '72%', height: 6, background: '#C97A14', borderRadius: 6 }} />
+                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6, overflow: 'hidden' }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: '72%' }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.8, delay: 0.2 }}
+                          style={{ height: 6, background: '#C97A14', borderRadius: 6 }}
+                        />
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>{isAr ? 'البحث عن الكلمات' : 'Word Finding'}</span>
-                        <span style={{ color: '#9A5A0C', fontWeight: 700 }}>+24%</span>
+                        <span style={{ color: 'var(--warn-ink)', fontWeight: 700 }}>+24%</span>
                       </div>
-                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6 }}>
-                        <div style={{ width: '54%', height: 6, background: '#C97A14', borderRadius: 6 }} />
+                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6, overflow: 'hidden' }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: '54%' }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.8, delay: 0.35 }}
+                          style={{ height: 6, background: '#C97A14', borderRadius: 6 }}
+                        />
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>{isAr ? 'سرعة الكلام' : 'Speech Rate'}</span>
                         <span style={{ color: '#1A7CF0', fontWeight: 700 }}>{isAr ? 'مستقرة' : 'Stable'}</span>
                       </div>
-                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6 }}>
-                        <div style={{ width: '30%', height: 6, background: '#1A7CF0', borderRadius: 6 }} />
+                      <div style={{ height: 6, background: 'var(--surface-muted)', borderRadius: 6, overflow: 'hidden' }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          whileInView={{ width: '30%' }}
+                          viewport={{ once: true }}
+                          transition={{ duration: 0.8, delay: 0.5 }}
+                          style={{ height: 6, background: '#1A7CF0', borderRadius: 6 }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1516,130 +1655,139 @@ export default function LandingPage() {
 
       {/* ============ FAMILIES ============ */}
       <section id="families" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 112px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
-          <div
-            style={{
-              flex: '1 1 460px',
-              minWidth: 0,
-              position: 'relative',
-              aspectRatio: '16 / 11',
-              borderRadius: 32,
-              overflow: 'hidden',
-              background: '#DCEAFB',
-            }}
-          >
-            <img
-              src="/assets/2e714028101f87939818fe7bbe8db020.jpg"
-              alt="ابنة تحتضن والدتها وهما تتصفحان ألبوم صور قديم"
+        <FadeUp>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
+            <motion.div
+              whileHover={{ scale: 1.015 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 22 }}
               style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                objectPosition: '60% center',
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              flex: '1 1 420px',
-              minWidth: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 20,
-            }}
-          >
-            <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>{isAr ? 'للعائلات' : 'For Families'}</p>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 'clamp(32px, 3.6vw, 48px)',
-                lineHeight: 1.2,
-                fontWeight: 900,
+                flex: '1 1 460px',
+                minWidth: 0,
+                position: 'relative',
+                aspectRatio: '16 / 11',
+                borderRadius: 32,
+                overflow: 'hidden',
+                background: '#DCEAFB',
+                boxShadow: '0 22px 46px -22px rgba(14,23,38,0.28)',
               }}
             >
-              {isAr ? 'اطمئن عليه حتى لو كنت بعيداً' : 'Stay reassured even from afar'}
-            </h2>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.8, color: 'var(--ink-muted)' }}>
-              {isAr ? 'اربط حسابك بحساب والدك أو والدتك، وتابع ملخصاً أسبوعياً بلغة بسيطة، بالقدر الذي يسمح به المريض وطبيبه.' : 'Connect your account to your parent\'s and receive simple weekly summaries approved by the patient and doctor.'}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {[
-                {
-                  icon: <Clock size={20} />,
-                  title: isAr ? 'تذكير لطيف بموعد التسجيل' : 'Gentle daily reminders',
-                  desc: isAr ? 'وإشعار لك لو مرّ يومان بلا تسجيل.' : 'And a notification for you if two days pass without a check-in.',
-                },
-                {
-                  icon: <TrendingUp size={20} />,
-                  title: isAr ? 'ملخص أسبوعي واضح' : 'Clear weekly summary',
-                  desc: isAr ? '«مستقر»، «يحتاج متابعة»… بلا مصطلحات طبية معقدة.' : '"Stable", "Needs follow-up"… without complex medical jargon.',
-                },
-                {
-                  icon: <Users size={20} />,
-                  title: isAr ? 'قناة مباشرة مع الطبيب' : 'Direct channel with doctor',
-                  desc: isAr ? 'شارك ملاحظاتك اليومية لتكتمل الصورة أمامه.' : 'Share daily observations to complete the clinical picture.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
+              <motion.img
+                whileHover={{ scale: 1.05 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                src="/assets/2e714028101f87939818fe7bbe8db020.jpg"
+                alt="ابنة تحتضن والدتها وهما تتصفحان ألبوم صور قديم"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: '60% center',
+                }}
+              />
+            </motion.div>
+
+            <div
+              style={{
+                flex: '1 1 420px',
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 20,
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>{isAr ? 'للعائلات' : 'For Families'}</p>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: 'clamp(32px, 3.6vw, 48px)',
+                  lineHeight: 1.2,
+                  fontWeight: 900,
+                }}
+              >
+                {isAr ? 'اطمئن عليه حتى لو كنت بعيداً' : 'Stay reassured even from afar'}
+              </h2>
+              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.8, color: 'var(--ink-muted)' }}>
+                {isAr ? 'اربط حسابك بحساب والدك أو والدتك، وتابع ملخصاً أسبوعياً بلغة بسيطة، بالقدر الذي يسمح به المريض وطبيبه.' : 'Connect your account to your parent\'s and receive simple weekly summaries approved by the patient and doctor.'}
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {[
+                  {
+                    icon: <Clock size={20} />,
+                    title: isAr ? 'تذكير لطيف بموعد التسجيل' : 'Gentle daily reminders',
+                    desc: isAr ? 'وإشعار لك لو مرّ يومان بلا تسجيل.' : 'And a notification for you if two days pass without a check-in.',
+                  },
+                  {
+                    icon: <TrendingUp size={20} />,
+                    title: isAr ? 'ملخص أسبوعي واضح' : 'Clear weekly summary',
+                    desc: isAr ? '«مستقر»، «يحتاج متابعة»… بلا مصطلحات طبية معقدة.' : '"Stable", "Needs follow-up"… without complex medical jargon.',
+                  },
+                  {
+                    icon: <Users size={20} />,
+                    title: isAr ? 'قناة مباشرة مع الطبيب' : 'Direct channel with doctor',
+                    desc: isAr ? 'شارك ملاحظاتك اليومية لتكتمل الصورة أمامه.' : 'Share daily observations to complete the clinical picture.',
+                  },
+                ].map((item, idx) => (
+                  <FadeUp key={item.title} delay={idx * 0.08}>
+                    <InteractiveCard
+                      style={{
+                        display: 'flex',
+                        gap: 14,
+                        alignItems: 'flex-start',
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 18,
+                        padding: 18,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 40,
+                          height: 40,
+                          flexShrink: 0,
+                          borderRadius: 12,
+                          background: 'var(--primary-soft)',
+                          color: '#1A7CF0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {item.icon}
+                      </span>
+                      <div>
+                        <h3 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700 }}>{item.title}</h3>
+                        <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
+                          {item.desc}
+                        </p>
+                      </div>
+                    </InteractiveCard>
+                  </FadeUp>
+                ))}
+              </div>
+              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} style={{ alignSelf: 'flex-start' }}>
+                <Link
+                  to="/family"
                   style={{
-                    display: 'flex',
-                    gap: 14,
-                    alignItems: 'flex-start',
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 18,
-                    padding: 18,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '13px 24px',
+                    borderRadius: 999,
+                    background: '#0E1726',
+                    color: '#FFFFFF',
+                    textDecoration: 'none',
+                    fontWeight: 700,
+                    fontSize: 15,
                   }}
                 >
-                  <span
-                    style={{
-                      width: 40,
-                      height: 40,
-                      flexShrink: 0,
-                      borderRadius: 12,
-                      background: 'var(--primary-soft)',
-                      color: '#1A7CF0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {item.icon}
-                  </span>
-                  <div>
-                    <h3 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700 }}>{item.title}</h3>
-                    <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                  {isAr ? 'جرّب تطبيق العائلة' : 'Try Family App'}
+                  <ArrowLeft size={16} />
+                </Link>
+              </motion.div>
             </div>
-            <Link
-              to="/family"
-              style={{
-                alignSelf: 'flex-start',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '13px 24px',
-                borderRadius: 999,
-                background: '#0E1726',
-                color: '#FFFFFF',
-                textDecoration: 'none',
-                fontWeight: 700,
-                fontSize: 15,
-              }}
-            >
-              {isAr ? 'جرّب تطبيق العائلة' : 'Try Family App'}
-              <ArrowLeft size={16} />
-            </Link>
           </div>
-        </div>
+        </FadeUp>
       </section>
 
       {/* ============ APP DOWNLOAD ============ */}
@@ -1879,6 +2027,36 @@ export default function LandingPage() {
             overflow: 'hidden',
           }}
         >
+          {/* Animated background voice equalizer */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 'auto 0 0 0',
+              height: 110,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              gap: 7,
+              opacity: 0.18,
+              pointerEvents: 'none',
+            }}
+          >
+            {[40, 72, 56, 98, 64, 88, 48, 108, 70, 36, 92, 60, 80, 44, 102, 58, 76, 38].map((h, i) => (
+              <motion.span
+                key={i}
+                animate={{ height: [h * 0.55, h, h * 0.65] }}
+                transition={{
+                  duration: 1.4 + (i % 4) * 0.35,
+                  repeat: Infinity,
+                  repeatType: 'reverse',
+                  ease: 'easeInOut',
+                  delay: i * 0.08,
+                }}
+                style={{ width: 6, height: h, background: '#FFFFFF', borderRadius: 6 }}
+              />
+            ))}
+          </div>
           <h2
             style={{
               position: 'relative',
@@ -1945,35 +2123,226 @@ export default function LandingPage() {
       </section>
 
       {/* ============ FOOTER ============ */}
-      <footer style={{ borderTop: '1px solid var(--border)' }}>
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: '0 auto',
-            padding: '40px 24px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 24,
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <ZekraLogo size={28} />
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', maxWidth: 520, lineHeight: 1.7 }}>
-            {isAr ? 'ونس أداة متابعة مساندة ولا تُغني عن التشخيص أو الاستشارة الطبية.' : 'Wans is a supportive monitoring tool and does not replace medical diagnosis or clinical advice.'}
-          </p>
-          <div style={{ display: 'flex', gap: 20, fontSize: 14 }}>
-            <Link to="/patient" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'تطبيق المريض' : 'Patient App'}
-            </Link>
-            <Link to="/family" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'تطبيق العائلة' : 'Family App'}
-            </Link>
-            <Link to="/doctor" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'لوحة الطبيب' : 'Doctor Portal'}
-            </Link>
+      <footer
+        style={{
+          borderTop: '1px solid var(--border)',
+          background:
+            'radial-gradient(ellipse 65% 50% at 50% 0%, rgba(26,124,240,0.06) 0%, transparent 75%), var(--surface)',
+        }}
+      >
+        <FadeUp>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: '64px 24px 32px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: 40,
+                paddingBottom: 44,
+              }}
+            >
+              {/* Brand Column */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <a href="#top" style={{ textDecoration: 'none', alignSelf: 'flex-start' }}>
+                  <ZekraLogo size={30} />
+                </a>
+                <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.75 }}>
+                  {isAr
+                    ? 'منصة ذكاء اصطناعي لمتابعة الإشارات الصوتية واللغوية المبكرة ومساندة الأطباء والعائلات في رعاية مرضى الزهايمر.'
+                    : "AI platform monitoring early vocal & linguistic markers to support doctors and families in Alzheimer's care."}
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      padding: '5px 10px',
+                      borderRadius: 999,
+                      background: 'var(--primary-soft)',
+                      color: 'var(--primary)',
+                    }}
+                  >
+                    <Lock size={12} />
+                    {isAr ? 'تشفير AES-256' : 'AES-256 Encrypted'}
+                  </span>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      padding: '5px 10px',
+                      borderRadius: 999,
+                      background: 'var(--ok-bg)',
+                      color: 'var(--ok-ink)',
+                    }}
+                  >
+                    <ShieldCheck size={12} />
+                    {isAr ? 'خصوصية طبية' : 'Clinical Privacy'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Section Links */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>
+                  {isAr ? 'أقسام المنصة' : 'Platform'}
+                </h3>
+                {[
+                  { href: '#how', label: isAr ? 'كيف يعمل' : 'How it works' },
+                  { href: '#signals', label: isAr ? 'إشارات الذكاء الاصطناعي' : 'AI Signals' },
+                  { href: '#doctors', label: isAr ? 'للأطباء' : 'For Doctors' },
+                  { href: '#families', label: isAr ? 'للعائلات' : 'For Families' },
+                  { href: '#faq', label: isAr ? 'الأسئلة الشائعة' : 'FAQ' },
+                ].map((item) => (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    whileHover={{ x: isAr ? -4 : 4, color: 'var(--primary)' }}
+                    transition={{ duration: 0.16 }}
+                    style={{
+                      color: 'var(--ink-secondary)',
+                      textDecoration: 'none',
+                      fontSize: 14,
+                      fontWeight: 500,
+                      alignSelf: 'flex-start',
+                    }}
+                  >
+                    {item.label}
+                  </motion.a>
+                ))}
+              </div>
+
+              {/* Portal Links */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>
+                  {isAr ? 'البوابات والتجربة' : 'Portals & Demo'}
+                </h3>
+                {[
+                  { to: '/try', label: isAr ? 'تجربة الموبايل الحية' : 'Live Mobile Demo' },
+                  { to: '/family', label: isAr ? 'تطبيق العائلة' : 'Family App' },
+                  { to: '/login', label: isAr ? 'دخول النظام' : 'System Login' },
+                  { to: '/doctor', label: isAr ? 'لوحة الطبيب' : 'Doctor Portal' },
+                  { to: '/hospital', label: isAr ? 'لوحة المستشفى' : 'Hospital Portal' },
+                ].map((item) => (
+                  <motion.div
+                    key={item.to}
+                    whileHover={{ x: isAr ? -4 : 4 }}
+                    transition={{ duration: 0.16 }}
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    <Link
+                      to={item.to}
+                      style={{
+                        color: 'var(--ink-secondary)',
+                        textDecoration: 'none',
+                        fontSize: 14,
+                        fontWeight: 500,
+                      }}
+                    >
+                      {item.label}
+                    </Link>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Clinic CTA & Contact */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>
+                  {isAr ? 'للعيادات والمستشفيات' : 'Clinics & Hospitals'}
+                </h3>
+                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ink-muted)', lineHeight: 1.7 }}>
+                  {isAr
+                    ? 'هل تدير عيادة أعصاب أو مركز رعاية؟ اطلب عرضاً توضيحياً لفريقك الطبي.'
+                    : 'Running a neurology clinic or care center? Schedule a walkthrough for your medical team.'}
+                </p>
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setDemoModalOpen(true)}
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                    color: '#FFFFFF',
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 8px 20px -8px rgba(26,124,240,0.65)',
+                  }}
+                >
+                  {isAr ? 'اطلب عرضاً لعيادتك' : 'Request Clinic Demo'}
+                </motion.button>
+                <a
+                  href="mailto:care@voxmind.health"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 13,
+                    color: 'var(--ink-muted)',
+                    textDecoration: 'none',
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  <Mail size={14} color="var(--primary)" />
+                  <span>care@voxmind.health</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Bottom Legal & Back-to-top Bar */}
+            <div
+              style={{
+                borderTop: '1px solid var(--border-soft)',
+                paddingTop: 22,
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 16,
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <span style={{ fontSize: 13, color: 'var(--ink-muted)', fontWeight: 600 }}>
+                © 2026 VoxMind. {isAr ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
+              </span>
+
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
+                {isAr
+                  ? 'VoxMind أداة متابعة مساندة ولا تُغني عن التشخيص أو الاستشارة الطبية.'
+                  : 'VoxMind is a supportive monitoring tool and does not replace medical diagnosis or clinical advice.'}
+              </p>
+
+              <motion.a
+                href="#top"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '7px 14px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-soft)',
+                  color: 'var(--ink)',
+                  textDecoration: 'none',
+                  fontSize: 13,
+                  fontWeight: 600,
+                }}
+              >
+                <ArrowUp size={14} />
+                {isAr ? 'الرجوع للأعلى' : 'Back to top'}
+              </motion.a>
+            </div>
           </div>
-        </div>
+        </FadeUp>
       </footer>
 
       {/* ============ DEMO REQUEST MODAL ============ */}
@@ -2034,7 +2403,7 @@ export default function LandingPage() {
                   <CheckCircle2 size={48} color="#13865A" />
                   <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isAr ? 'تم استلام طلبك بنجاح!' : 'Request received!'}</p>
                   <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)' }}>
-                    {isAr ? 'سيتواصل معك فريق ونس خلال 24 ساعة لتجهيز حساب العيادة.' : 'Our team will contact you within 24 hours to set up your clinic.'}
+                    {isAr ? 'سيتواصل معك فريق VoxMind خلال 24 ساعة لتجهيز حساب العيادة.' : 'Our team will contact you within 24 hours to set up your clinic.'}
                   </p>
                 </div>
               ) : (

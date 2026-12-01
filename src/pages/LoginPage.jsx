@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Stethoscope, Building2, User, Lock, Mail, ArrowRight, Sun, Moon, ShieldCheck } from 'lucide-react';
-import { ZekraLogo, LangToggle } from '../components/Brand';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Stethoscope, Building2, User, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ZekraLogo, LangToggle, ThemeIcon } from '../components/Brand';
 import { useZekra } from '../context/ZekraContext';
 
 export default function LoginPage() {
@@ -21,8 +21,8 @@ export default function LoginPage() {
     initialRole === 'hospital'
       ? 'director@noor-hospital.eg'
       : initialRole === 'patient'
-      ? 'mahmoud.family@wans.health'
-      : 'sara.elsherif@wans.health'
+      ? 'mahmoud.family@voxmind.health'
+      : 'sara.elsherif@voxmind.health'
   );
   const [password, setPassword] = useState('••••••••••');
 
@@ -32,8 +32,8 @@ export default function LoginPage() {
       newRole === 'hospital'
         ? 'director@noor-hospital.eg'
         : newRole === 'patient'
-        ? 'mahmoud.family@wans.health'
-        : 'sara.elsherif@wans.health'
+        ? 'mahmoud.family@voxmind.health'
+        : 'sara.elsherif@voxmind.health'
     );
   };
 
@@ -78,7 +78,9 @@ export default function LoginPage() {
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LangToggle />
-          <button
+          <motion.button
+            whileHover={{ y: -1, scale: 1.04 }}
+            whileTap={{ scale: 0.94 }}
             onClick={toggleDarkMode}
             aria-label="تبديل الوضع"
             style={{
@@ -94,8 +96,8 @@ export default function LoginPage() {
               cursor: 'pointer',
             }}
           >
-            {darkMode ? <Sun size={17} color="#FBBF24" /> : <Moon size={17} color="#1A7CF0" />}
-          </button>
+            <ThemeIcon darkMode={darkMode} size={17} />
+          </motion.button>
           <Link
             to="/"
             style={{
@@ -129,9 +131,9 @@ export default function LoginPage() {
         }}
       >
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          initial={{ opacity: 0, y: 24, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           style={{
             width: '100%',
             maxWidth: 460,
@@ -161,7 +163,7 @@ export default function LoginPage() {
               }}
             >
               <ShieldCheck size={15} />
-              {isAr ? 'بوابة ونس الطبية' : 'Wans Medical Portal'}
+              {isAr ? 'بوابة VoxMind الطبية' : 'VoxMind Medical Portal'}
             </span>
             <h1 style={{ margin: '6px 0 0', fontSize: 28, fontWeight: 900 }}>
               {isAr ? 'تسجيل الدخول' : 'Sign In'}
@@ -184,72 +186,56 @@ export default function LoginPage() {
               borderRadius: 18,
             }}
           >
-            <button
-              type="button"
-              onClick={() => switchRole('patient')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '11px 6px',
-                borderRadius: 14,
-                border: 'none',
-                background: role === 'patient' ? 'var(--surface)' : 'transparent',
-                color: role === 'patient' ? 'var(--primary)' : 'var(--ink-muted)',
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: 'pointer',
-                boxShadow: role === 'patient' ? '0 4px 12px rgba(14,23,38,0.08)' : 'none',
-              }}
-            >
-              <User size={16} />
-              {isAr ? 'المريض' : 'Patient'}
-            </button>
-            <button
-              type="button"
-              onClick={() => switchRole('doctor')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '11px 6px',
-                borderRadius: 14,
-                border: 'none',
-                background: role === 'doctor' ? 'var(--surface)' : 'transparent',
-                color: role === 'doctor' ? 'var(--primary)' : 'var(--ink-muted)',
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: 'pointer',
-                boxShadow: role === 'doctor' ? '0 4px 12px rgba(14,23,38,0.08)' : 'none',
-              }}
-            >
-              <Stethoscope size={16} />
-              {isAr ? 'الطبيب' : 'Doctor'}
-            </button>
-            <button
-              type="button"
-              onClick={() => switchRole('hospital')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '11px 6px',
-                borderRadius: 14,
-                border: 'none',
-                background: role === 'hospital' ? 'var(--surface)' : 'transparent',
-                color: role === 'hospital' ? 'var(--primary)' : 'var(--ink-muted)',
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: 'pointer',
-                boxShadow: role === 'hospital' ? '0 4px 12px rgba(14,23,38,0.08)' : 'none',
-              }}
-            >
-              <Building2 size={16} />
-              {isAr ? 'المستشفى' : 'Hospital'}
-            </button>
+            {[
+              { id: 'patient', icon: User, label: isAr ? 'المريض' : 'Patient' },
+              { id: 'doctor', icon: Stethoscope, label: isAr ? 'الطبيب' : 'Doctor' },
+              { id: 'hospital', icon: Building2, label: isAr ? 'المستشفى' : 'Hospital' },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = role === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => switchRole(item.id)}
+                  style={{
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    padding: '11px 6px',
+                    borderRadius: 14,
+                    border: 'none',
+                    background: 'transparent',
+                    color: active ? 'var(--primary)' : 'var(--ink-muted)',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                    transition: 'color 0.2s ease',
+                  }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="login-role-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: 14,
+                        background: 'var(--surface)',
+                        boxShadow: '0 4px 12px rgba(14,23,38,0.08)',
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Icon size={16} />
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -318,6 +304,10 @@ export default function LoginPage() {
             </label>
 
             <motion.button
+              whileHover={{
+                y: -2,
+                boxShadow: '0 0 0 4px rgba(26,124,240,0.2), 0 16px 32px -8px rgba(26,124,240,0.72)',
+              }}
               whileTap={{ scale: 0.98 }}
               type="submit"
               style={{
@@ -334,17 +324,28 @@ export default function LoginPage() {
                   '0 0 0 4px rgba(26,124,240,0.14), 0 12px 26px -8px rgba(26,124,240,0.6)',
               }}
             >
-              {isAr
-                ? role === 'hospital'
-                  ? 'دخول لوحة المستشفى'
-                  : role === 'patient'
-                  ? 'دخول لوحة المريض'
-                  : 'دخول لوحة الطبيب'
-                : role === 'hospital'
-                ? 'Enter Hospital Dashboard'
-                : role === 'patient'
-                ? 'Enter Patient Dashboard'
-                : 'Enter Doctor Dashboard'}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={`${role}-${isAr}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  style={{ display: 'inline-block' }}
+                >
+                  {isAr
+                    ? role === 'hospital'
+                      ? 'دخول لوحة المستشفى'
+                      : role === 'patient'
+                      ? 'دخول لوحة المريض'
+                      : 'دخول لوحة الطبيب'
+                    : role === 'hospital'
+                    ? 'Enter Hospital Dashboard'
+                    : role === 'patient'
+                    ? 'Enter Patient Dashboard'
+                    : 'Enter Doctor Dashboard'}
+                </motion.span>
+              </AnimatePresence>
             </motion.button>
           </form>
 

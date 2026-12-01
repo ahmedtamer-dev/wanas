@@ -20,7 +20,7 @@ export function ZekraProvider({ children }) {
 
   const [lang, setLang] = useState(() => {
     try {
-      return localStorage.getItem('wans_lang') === 'en' ? 'en' : 'ar';
+      return localStorage.getItem('voxmind_lang') === 'en' ? 'en' : 'ar';
     } catch {
       return 'ar';
     }
@@ -37,7 +37,7 @@ export function ZekraProvider({ children }) {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     try {
-      localStorage.setItem('wans_lang', lang);
+      localStorage.setItem('voxmind_lang', lang);
     } catch {}
   }, [lang]);
 
@@ -58,7 +58,7 @@ export function ZekraProvider({ children }) {
   const [patientFontLarge, setPatientFontLarge] = useState(false);
   const [authUser, setAuthUser] = useState(() => {
     try {
-      const raw = sessionStorage.getItem('wans_auth');
+      const raw = sessionStorage.getItem('voxmind_auth');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -74,7 +74,7 @@ export function ZekraProvider({ children }) {
         : { role: 'doctor', name: 'د. سارة الشريف', title: 'استشاري مخ وأعصاب', email };
     setAuthUser(user);
     try {
-      sessionStorage.setItem('wans_auth', JSON.stringify(user));
+      sessionStorage.setItem('voxmind_auth', JSON.stringify(user));
     } catch {}
     return user;
   };
@@ -82,7 +82,7 @@ export function ZekraProvider({ children }) {
   const logout = () => {
     setAuthUser(null);
     try {
-      sessionStorage.removeItem('wans_auth');
+      sessionStorage.removeItem('voxmind_auth');
     } catch {}
   };
 
@@ -277,6 +277,7 @@ export function ZekraProvider({ children }) {
         darkMode,
         toggleDarkMode,
         lang,
+        setLang,
         toggleLang,
         isAr,
         authUser,

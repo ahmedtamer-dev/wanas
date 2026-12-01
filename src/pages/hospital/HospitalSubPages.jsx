@@ -132,7 +132,7 @@ export function HospitalAlerts() {
                 layout
                 style={{
                   background: 'var(--surface)',
-                  border: '1px solid #F6DDB8',
+                  border: '1px solid rgba(217, 130, 15, 0.4)',
                   borderRadius: 22,
                   padding: 20,
                   display: 'flex',
@@ -184,8 +184,8 @@ export function HospitalAlerts() {
                       padding: '10px 16px',
                       borderRadius: 999,
                       border: 'none',
-                      background: isEscalated ? '#EEF2F8' : '#D9820F',
-                      color: isEscalated ? '#5B6474' : '#FFFFFF',
+                      background: isEscalated ? 'var(--surface-muted)' : '#D9820F',
+                      color: isEscalated ? 'var(--ink-muted)' : '#FFFFFF',
                       fontSize: 13,
                       fontWeight: 700,
                       cursor: isEscalated ? 'default' : 'pointer',

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Mic, Users, Sun, Moon } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Home, Mic, Users } from 'lucide-react';
 import { useZekra } from '../context/ZekraContext';
-import { LangToggle } from './Brand';
+import { LangToggle, ThemeIcon } from './Brand';
 
 export default function AppSwitcherBar() {
   const { pathname } = useLocation();
@@ -56,6 +57,7 @@ export default function AppSwitcherBar() {
             key={item.to}
             to={item.to}
             style={{
+              position: 'relative',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -64,19 +66,36 @@ export default function AppSwitcherBar() {
               textDecoration: 'none',
               fontSize: 13,
               fontWeight: item.active ? 700 : 500,
-              background: item.active ? 'var(--primary)' : 'transparent',
               color: item.active ? '#FFFFFF' : 'var(--ink-secondary)',
+              transition: 'color 0.2s ease',
             }}
           >
-            {item.icon}
-            {item.label}
+            {item.active && (
+              <motion.span
+                layoutId="app-switcher-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: 999,
+                  background: 'var(--primary)',
+                  zIndex: 0,
+                }}
+              />
+            )}
+            <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {item.icon}
+              {item.label}
+            </span>
           </Link>
         ))}
       </div>
 
-      <LangToggle style={{ boxShadow: '0 4px 14px -6px rgba(14,23,38,0.12)' }} />
+      <LangToggle />
 
-      <button
+      <motion.button
+        whileHover={{ y: -1 }}
+        whileTap={{ scale: 0.96 }}
         onClick={toggleDarkMode}
         aria-label={darkMode ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
         title={darkMode ? 'الوضع الفاتح' : 'الوضع الداكن'}
@@ -95,9 +114,9 @@ export default function AppSwitcherBar() {
           boxShadow: '0 4px 14px -6px rgba(14,23,38,0.12)',
         }}
       >
-        {darkMode ? <Sun size={15} color="#FBBF24" /> : <Moon size={15} color="#1A7CF0" />}
+        <ThemeIcon darkMode={darkMode} size={15} />
         <span>{darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}</span>
-      </button>
+      </motion.button>
     </div>
   );
 }

@@ -12,7 +12,7 @@ import {
   Phone,
   CheckCircle2,
 } from 'lucide-react';
-import { StatusPill } from '../../components/Brand';
+import { StatusPill, CountUpNumber } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = false }) {
@@ -132,6 +132,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.04 }}
             style={{
               background: 'var(--surface)',
@@ -144,13 +145,14 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
             }}
           >
             <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'الأطباء النشطون' : 'Active Doctors'}</span>
-            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{doctors.length}</span>
+            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}><CountUpNumber value={doctors.length} /></span>
             <span style={{ fontSize: 13, color: '#13865A', fontWeight: 700 }}>{isAr ? '3 أقسام متصلة' : '3 connected departments'}</span>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.09 }}
             style={{
               background: 'linear-gradient(160deg, #3A93F7 0%, #1A6FE0 100%)',
@@ -164,7 +166,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
             }}
           >
             <span style={{ fontSize: 14, color: '#DCEAFD' }}>{isAr ? 'إجمالي المرضى' : 'Total Patients'}</span>
-            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{totalPatients}</span>
+            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}><CountUpNumber value={totalPatients} /></span>
             <span style={{ fontSize: 13, color: '#DCEAFD' }}>
               {isAr ? `${totalRecorded} سجّلوا اليوم` : `${totalRecorded} recorded today`}
             </span>
@@ -173,6 +175,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.14 }}
             style={{
               background: 'var(--surface)',
@@ -185,17 +188,18 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
             }}
           >
             <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'متوسط التزام المستشفى' : 'Hospital Adherence'}</span>
-            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}>{avgAdherence}%</span>
+            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1 }}><CountUpNumber value={avgAdherence} suffix="%" /></span>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'آخر 30 يوم' : 'Last 30 days'}</span>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -4 }}
             transition={{ delay: 0.19 }}
             style={{
               background: 'var(--surface)',
-              border: '1px solid #F6DDB8',
+              border: '1px solid rgba(217, 130, 15, 0.4)',
               borderRadius: 22,
               padding: 20,
               display: 'flex',
@@ -203,9 +207,9 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
               gap: 8,
             }}
           >
-            <span style={{ fontSize: 14, color: '#8A4B05' }}>{isAr ? 'تنبيهات بانتظار المراجعة' : 'Pending Alerts'}</span>
-            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1, color: '#8A4B05' }}>
-              {totalPendingAlerts}
+            <span style={{ fontSize: 14, color: 'var(--warn-ink)' }}>{isAr ? 'تنبيهات بانتظار المراجعة' : 'Pending Alerts'}</span>
+            <span style={{ fontSize: 38, fontWeight: 900, lineHeight: 1, color: 'var(--warn-ink)' }}>
+              <CountUpNumber value={totalPendingAlerts} />
             </span>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'عبر جميع العيادات' : 'Across all clinics'}</span>
           </motion.div>
@@ -214,24 +218,42 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
 
       {/* Department Filter Pills */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {departments.map((dept) => (
-          <button
-            key={dept}
-            onClick={() => setDeptFilter(dept)}
-            style={{
-              border: '1px solid var(--border)',
-              background: deptFilter === dept ? 'var(--primary)' : 'var(--surface)',
-              color: deptFilter === dept ? '#FFFFFF' : '#3A4352',
-              padding: '8px 16px',
-              borderRadius: 999,
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            {dept}
-          </button>
-        ))}
+        {departments.map((dept) => {
+          const active = deptFilter === dept;
+          return (
+            <button
+              key={dept}
+              onClick={() => setDeptFilter(dept)}
+              style={{
+                position: 'relative',
+                border: active ? '1px solid transparent' : '1px solid var(--border)',
+                background: active ? 'transparent' : 'var(--surface)',
+                color: active ? '#FFFFFF' : 'var(--ink-secondary)',
+                padding: '8px 16px',
+                borderRadius: 999,
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+                transition: 'color 0.2s ease',
+              }}
+            >
+              {active && (
+                <motion.span
+                  layoutId="hospital-dept-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 999,
+                    background: 'var(--primary)',
+                    zIndex: 0,
+                  }}
+                />
+              )}
+              <span style={{ position: 'relative', zIndex: 1 }}>{dept}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Doctors Table + Escalations */}
@@ -310,9 +332,11 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
                     <td style={{ padding: '14px 12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <div style={{ width: 56, height: 6, background: 'var(--surface-muted)', borderRadius: 6, overflow: 'hidden' }}>
-                          <div
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${doc.adherence}%` }}
+                            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                             style={{
-                              width: `${doc.adherence}%`,
                               height: 6,
                               background: doc.adherence >= 85 ? '#13865A' : '#D9820F',
                               borderRadius: 6,
@@ -330,7 +354,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
                         <span
                           style={{
                             background: 'var(--warn-bg)',
-                            color: '#8A4B05',
+                            color: 'var(--warn-ink)',
                             fontSize: 12,
                             fontWeight: 700,
                             padding: '4px 10px',
@@ -343,7 +367,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
                         <span
                           style={{
                             background: 'var(--ok-bg)',
-                            color: '#0E6B45',
+                            color: 'var(--ok-ink)',
                             fontSize: 12,
                             fontWeight: 700,
                             padding: '4px 10px',
@@ -383,7 +407,7 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
                   key={p.id}
                   style={{
                     background: 'var(--surface)',
-                    border: '1px solid #F6DDB8',
+                    border: '1px solid rgba(217, 130, 15, 0.4)',
                     borderRadius: 20,
                     padding: 18,
                     display: 'flex',

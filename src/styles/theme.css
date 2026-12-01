@@ -1,35 +1,5 @@
-@font-face {
-  font-family: "Thmanyah Sans";
-  src: url("/assets/8dd14e0c065f258a6678b171b06805b7.otf") format("opentype");
-  font-weight: 300;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Thmanyah Sans";
-  src: url("/assets/fed325a0c5db15dcc01df8a43b6c7fe4.otf") format("opentype");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Thmanyah Sans";
-  src: url("/assets/73381ed8bbe4daf3cc40b692c8384bb7.otf") format("opentype");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Thmanyah Sans";
-  src: url("/assets/5ac75a18f46c52bdb96a23bb16f0213a.otf") format("opentype");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Thmanyah Sans";
-  src: url("/assets/44dea862a43de8271e421cf07aa3a577.otf") format("opentype");
-  font-weight: 900;
-  font-display: swap;
-}
-
 :root {
+  --font-sans: 'Plus Jakarta Sans', 'Alexandria', system-ui, -apple-system, sans-serif;
   --bg-landing: #F7FAFE;
   --bg-dash: #F3F6FB;
   --bg-mobile-outer: #E9EFF7;
@@ -58,6 +28,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg-landing: #090F1A;
   --bg-dash: #0B1220;
   --bg-mobile-outer: #070C16;
@@ -90,18 +61,37 @@ html {
   scroll-behavior: smooth;
 }
 
+section[id] {
+  scroll-margin-top: 88px;
+}
+
 body {
   margin: 0;
-  font-family: "Thmanyah Sans", Tahoma, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg-landing);
   color: var(--ink);
-  direction: rtl;
+  direction: inherit;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis-weight: none;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+:root[lang="en"] h1,
+:root[lang="en"] h2,
+:root[lang="en"] h3 {
+  letter-spacing: -0.025em;
+}
+
+:root[lang="ar"] h1,
+:root[lang="ar"] h2,
+:root[lang="ar"] h3 {
+  letter-spacing: 0;
+}
+
 button, input, textarea, select {
-  font-family: inherit;
+  font-family: var(--font-sans);
+  color: inherit;
 }
 
 :root[data-theme="dark"] input,

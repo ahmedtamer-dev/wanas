@@ -50,7 +50,7 @@ export function DoctorAlerts() {
               style={{
                 border: 'none',
                 background: filter === t.id ? '#1A7CF0' : 'transparent',
-                color: filter === t.id ? '#FFFFFF' : '#5B6474',
+                color: filter === t.id ? '#FFFFFF' : 'var(--ink-muted)',
                 padding: '8px 16px',
                 borderRadius: 999,
                 fontSize: 13,
@@ -80,7 +80,7 @@ export function DoctorAlerts() {
                 animate={{ opacity: 1, y: 0 }}
                 style={{
                   background: 'var(--surface)',
-                  border: isResolved ? '1px solid #E6ECF4' : '1px solid #F6DDB8',
+                  border: isResolved ? '1px solid var(--border-soft)' : '1px solid rgba(217, 130, 15, 0.4)',
                   borderRadius: 22,
                   padding: 20,
                   display: 'flex',
@@ -105,7 +105,7 @@ export function DoctorAlerts() {
                         key={tag}
                         style={{
                           background: 'var(--warn-bg)',
-                          color: '#8A4B05',
+                          color: 'var(--warn-ink)',
                           fontSize: 12,
                           fontWeight: 700,
                           padding: '4px 10px',
@@ -191,7 +191,7 @@ export function DoctorRecordings() {
           onClick={() => setOnlyNotable(!onlyNotable)}
           style={{
             border: '1px solid var(--border)',
-            background: onlyNotable ? '#FFF1DE' : '#FFFFFF',
+            background: onlyNotable ? 'var(--warn-bg)' : 'var(--surface)',
             color: onlyNotable ? 'var(--warn-ink)' : 'var(--ink)',
             padding: '10px 18px',
             borderRadius: 999,
@@ -228,7 +228,7 @@ export function DoctorRecordings() {
                       height: 40,
                       borderRadius: '50%',
                       background: 'var(--primary-soft)',
-                      color: '#0B5BC4',
+                      color: 'var(--primary-dark)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -251,7 +251,7 @@ export function DoctorRecordings() {
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   {rec.notable && (
-                    <span style={{ background: 'var(--warn-bg)', color: '#8A4B05', fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>
+                    <span style={{ background: 'var(--warn-bg)', color: 'var(--warn-ink)', fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>
                       {isAr ? 'ملحوظ' : 'Notable'}
                     </span>
                   )}
@@ -283,7 +283,7 @@ export function DoctorRecordings() {
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.9, color: 'var(--ink-secondary)' }}>
                 {rec.segments.map((s, idx) =>
                   s.highlight ? (
-                    <span key={idx} style={{ background: '#FFE9C7', color: '#6B3A02', borderRadius: 6, padding: '0 5px' }}>
+                    <span key={idx} style={{ background: 'var(--warn-bg)', color: 'var(--warn-ink)', borderRadius: 6, padding: '0 5px' }}>
                       {s.text}
                     </span>
                   ) : (
@@ -333,8 +333,9 @@ export function DoctorReports() {
                 key={p.id}
                 onClick={() => setSelectedPatient(p)}
                 style={{
-                  border: active ? '1px solid #B9D7FB' : '1px solid transparent',
-                  background: active ? '#E6F1FE' : 'transparent',
+                  border: active ? '1px solid var(--primary)' : '1px solid transparent',
+                  background: active ? 'var(--primary-soft)' : 'transparent',
+                  color: 'var(--ink)',
                   borderRadius: 14,
                   padding: '10px 12px',
                   display: 'flex',
@@ -365,7 +366,7 @@ export function DoctorReports() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <div style={{ fontSize: 13, color: '#1A7CF0', fontWeight: 700 }}>{isAr ? 'تقرير متابعة دوري · ونس' : 'Periodic Follow-up Report · Wans'}</div>
+              <div style={{ fontSize: 13, color: '#1A7CF0', fontWeight: 700 }}>{isAr ? 'تقرير متابعة دوري · VoxMind' : 'Periodic Follow-up Report · VoxMind'}</div>
               <h2 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 900 }}>
                 {selectedPatient.name}
               </h2>
@@ -402,7 +403,7 @@ export function DoctorReports() {
               <div key={m.label} style={{ border: '1px solid var(--border-soft)', borderRadius: 14, padding: 12 }}>
                 <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{m.label}</div>
                 <div style={{ fontSize: 19, fontWeight: 900, marginTop: 4 }}>{m.value}</div>
-                <div style={{ fontSize: 12, color: m.tone === 'warn' ? '#8A4B05' : '#0E6B45', fontWeight: 700 }}>
+                <div style={{ fontSize: 12, color: m.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)', fontWeight: 700 }}>
                   {m.delta}
                 </div>
               </div>
