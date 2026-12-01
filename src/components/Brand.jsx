@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useSpring, useInView } from 'framer-motion';
-import { Globe, Sun, Moon } from 'lucide-react';
+import { Globe, Sun, Moon, Menu, X } from 'lucide-react';
 import { useZekra } from '../context/ZekraContext';
 
 export function ThemeIcon({ darkMode, size = 17 }) {
@@ -185,6 +185,7 @@ export function ZekraLogo({ size = 34, dark = false, badge }) {
             padding: '3px 8px',
             borderRadius: 999,
             fontWeight: 500,
+            whiteSpace: 'nowrap',
           }}
         >
           {displayBadge}
@@ -353,6 +354,175 @@ export function AnimatedWaveform({
           />
         );
       })}
+    </div>
+  );
+}
+
+export function DashboardShell({
+  dir = 'rtl',
+  darkSidebar = false,
+  activeKey,
+  mobileLogo,
+  sidebarContent,
+  children,
+}) {
+  const { darkMode, toggleDarkMode } = useZekra();
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 920 : false
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 920px)');
+    const onChange = (e) => {
+      setIsMobile(e.matches);
+      if (!e.matches) setDrawerOpen(false);
+    };
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [activeKey]);
+
+  const sidebarStyles = {
+    background: darkSidebar ? '#0E1726' : 'var(--surface)',
+    color: darkSidebar ? '#F7FAFE' : 'var(--ink)',
+    borderInlineEnd: darkSidebar ? '1px solid rgba(255,255,255,0.08)' : '1px solid var(--border-soft)',
+  };
+
+  return (
+    <div dir={dir} className="dash-shell">
+      {isMobile ? (
+        <>
+          <header
+            className="dash-mobile-bar"
+            style={{
+              background: darkSidebar ? 'rgba(14, 23, 38, 0.94)' : 'var(--header-glass)',
+              color: darkSidebar ? '#F7FAFE' : 'var(--ink)',
+              borderBottom: darkSidebar ? '1px solid rgba(255,255,255,0.1)' : '1px solid var(--border)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Open menu"
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 11,
+                  border: darkSidebar ? '1px solid rgba(255,255,255,0.14)' : '1px solid var(--border)',
+                  background: darkSidebar ? 'rgba(255,255,255,0.08)' : 'var(--surface)',
+                  color: darkSidebar ? '#FFFFFF' : 'var(--ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <Menu size={19} />
+              </button>
+              {mobileLogo}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onClick={toggleDarkMode}
+                aria-label={darkMode ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '50%',
+                  border: darkSidebar ? '1px solid rgba(148, 163, 184, 0.28)' : '1px solid var(--border)',
+                  background: darkSidebar ? 'rgba(255, 255, 255, 0.06)' : 'var(--surface)',
+                  color: darkSidebar ? '#F8FAFC' : 'var(--ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <ThemeIcon darkMode={darkMode} size={16} />
+              </motion.button>
+              <LangToggle darkSurface={darkSidebar} />
+            </div>
+          </header>
+
+          <AnimatePresence>
+            {drawerOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setDrawerOpen(false)}
+                style={{
+                  position: 'fixed',
+                  inset: 0,
+                  zIndex: 120,
+                  background: 'rgba(9, 15, 26, 0.55)',
+                  backdropFilter: 'blur(4px)',
+                  display: 'flex',
+                  justifyContent: 'flex-start',
+                }}
+              >
+                <motion.aside
+                  initial={{ x: dir === 'rtl' ? '100%' : '-100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: dir === 'rtl' ? '100%' : '-100%' }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    width: 272,
+                    maxWidth: '85vw',
+                    height: '100%',
+                    overflowY: 'auto',
+                    padding: '20px 16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                    ...sidebarStyles,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close menu"
+                    style={{
+                      alignSelf: 'flex-end',
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      border: 'none',
+                      background: darkSidebar ? 'rgba(255,255,255,0.1)' : 'var(--bg-dash)',
+                      color: darkSidebar ? '#FFFFFF' : 'var(--ink)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <X size={17} />
+                  </button>
+                  {sidebarContent}
+                </motion.aside>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      ) : (
+        <aside className="dash-sidebar" style={sidebarStyles}>
+          {sidebarContent}
+        </aside>
+      )}
+
+      <main className="dash-main">{children}</main>
     </div>
   );
 }

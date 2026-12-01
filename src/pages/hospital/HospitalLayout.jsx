@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   LogOut,
 } from 'lucide-react';
-import { ZekraLogo, LangToggle, ThemeIcon } from '../../components/Brand';
+import { ZekraLogo, LangToggle, ThemeIcon, DashboardShell } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 export default function HospitalLayout({ children, addDoctorOpen, setAddDoctorOpen }) {
@@ -85,206 +85,189 @@ export default function HospitalLayout({ children, addDoctorOpen, setAddDoctorOp
     });
   };
 
-  return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-dash)', display: 'flex', flexDirection: 'column' }}>
-      <div
-        dir={isAr ? 'rtl' : 'ltr'}
-        style={{
-          flex: 1,
-          color: 'var(--ink)',
-          background: 'var(--bg-dash)',
-          display: 'flex',
-          flexWrap: 'wrap',
-        }}
-      >
-        <aside
+  const sidebarContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
+      <div style={{ padding: '0 8px 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Link to="/" style={{ textDecoration: 'none' }}>
+          <ZekraLogo size={32} dark />
+        </Link>
+        <span
           style={{
-            flex: '1 1 250px',
-            maxWidth: 270,
-            minWidth: 225,
-            background: '#0E1726',
-            color: '#F7FAFE',
-            padding: '24px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
+            fontSize: 12,
+            color: '#7CC0FF',
+            background: 'rgba(124,192,255,0.14)',
+            padding: '3px 9px',
+            borderRadius: 999,
+            fontWeight: 700,
           }}
         >
-          <div style={{ padding: '0 8px 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Link to="/" style={{ textDecoration: 'none' }}>
-              <ZekraLogo size={32} dark />
-            </Link>
-            <span
-              style={{
-                fontSize: 12,
-                color: '#7CC0FF',
-                background: 'rgba(124,192,255,0.14)',
-                padding: '3px 9px',
-                borderRadius: 999,
-                fontWeight: 700,
-              }}
-            >
-              {isAr ? 'للمستشفيات' : 'For Hospitals'}
-            </span>
-          </div>
+          {isAr ? 'للمستشفيات' : 'For Hospitals'}
+        </span>
+      </div>
 
-          {navItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
+      {navItems.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '12px 14px',
+            borderRadius: 14,
+            textDecoration: 'none',
+            fontSize: 15,
+            fontWeight: item.active ? 700 : 500,
+            color: item.active ? '#FFFFFF' : '#B4BFD0',
+            transition: 'color 0.2s ease',
+          }}
+        >
+          {item.active && (
+            <motion.span
+              layoutId="hospital-nav-pill"
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
               style={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '12px 14px',
+                position: 'absolute',
+                inset: 0,
                 borderRadius: 14,
-                textDecoration: 'none',
-                fontSize: 15,
-                fontWeight: item.active ? 700 : 500,
-                color: item.active ? '#FFFFFF' : '#B4BFD0',
-                transition: 'color 0.2s ease',
+                background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
+                zIndex: 0,
               }}
-            >
-              {item.active && (
-                <motion.span
-                  layoutId="hospital-nav-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: 14,
-                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
-                    boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
-                    zIndex: 0,
-                  }}
-                />
-              )}
-              <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
-                {item.icon}
-                <span>{item.label}</span>
-                {typeof item.badge === 'number' && item.badge > 0 && (
-                  <span
-                    style={{
-                      marginInlineStart: 'auto',
-                      background: item.active ? 'rgba(255,255,255,0.22)' : 'rgba(217,130,15,0.22)',
-                      color: item.active ? '#FFFFFF' : '#F3C77F',
-                      fontSize: 12,
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </span>
-            </Link>
-          ))}
-
-          <div
-            style={{
-              marginTop: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-              padding: '16px 8px 0',
-              borderTop: '1px solid rgba(255,255,255,0.1)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            />
+          )}
+          <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+            {item.icon}
+            <span>{item.label}</span>
+            {typeof item.badge === 'number' && item.badge > 0 && (
               <span
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  background: 'rgba(124,192,255,0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 14,
-                  fontWeight: 900,
-                  color: '#7CC0FF',
-                  flexShrink: 0,
+                  marginInlineStart: 'auto',
+                  background: item.active ? 'rgba(255,255,255,0.22)' : 'rgba(217,130,15,0.22)',
+                  color: item.active ? '#FFFFFF' : '#F3C77F',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 999,
                 }}
               >
-                {isAr ? 'هـ.ج' : 'HG'}
+                {item.badge}
               </span>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>
-                  {isAr ? 'أ.د. هشام الجوهري' : 'Prof. Hesham El-Gohary'}
-                </span>
-                <span style={{ fontSize: 12, color: '#94A3B8' }}>{isAr ? 'المدير الطبي للمستشفى' : 'Chief Medical Director'}</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <LangToggle darkSurface dropUp style={{ width: '100%' }} />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <motion.button
-                  whileHover={{ y: -1 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={toggleDarkMode}
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    padding: '8px 10px',
-                    borderRadius: 12,
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    background: 'rgba(255,255,255,0.06)',
-                    color: '#F1F5F9',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <ThemeIcon darkMode={darkMode} size={14} />
-                  {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
-                </motion.button>
-                <button
-                  onClick={() => {
-                    logout();
-                    navigate('/login');
-                  }}
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    padding: '8px 10px',
-                    borderRadius: 12,
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    background: 'rgba(239,68,68,0.14)',
-                    color: '#FCA5A5',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <LogOut size={14} />
-                  {isAr ? 'خروج' : 'Logout'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </aside>
+            )}
+          </span>
+        </Link>
+      ))}
 
-        <main
-          style={{
-            flex: '999 1 560px',
-            minWidth: 0,
-            padding: '28px 32px 40px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 24,
-          }}
-        >
-          {children}
-        </main>
+      <div
+        style={{
+          marginTop: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          padding: '16px 8px 0',
+          borderTop: '1px solid rgba(255,255,255,0.1)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              background: 'rgba(124,192,255,0.2)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 14,
+              fontWeight: 900,
+              color: '#7CC0FF',
+              flexShrink: 0,
+            }}
+          >
+            {isAr ? 'هـ.ج' : 'HG'}
+          </span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF' }}>
+              {isAr ? 'أ.د. هشام الجوهري' : 'Prof. Hesham El-Gohary'}
+            </span>
+            <span style={{ fontSize: 12, color: '#94A3B8' }}>{isAr ? 'المدير الطبي للمستشفى' : 'Chief Medical Director'}</span>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="dash-mobile-hide">
+            <LangToggle darkSurface dropUp style={{ width: '100%' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <motion.button
+              className="dash-mobile-hide"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={toggleDarkMode}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 12,
+                border: '1px solid rgba(255,255,255,0.12)',
+                background: 'rgba(255,255,255,0.06)',
+                color: '#F1F5F9',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <ThemeIcon darkMode={darkMode} size={14} />
+              {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
+            </motion.button>
+            <button
+              onClick={() => {
+                logout();
+                navigate('/login');
+              }}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 12,
+                border: '1px solid rgba(255,255,255,0.12)',
+                background: 'rgba(239,68,68,0.14)',
+                color: '#FCA5A5',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <LogOut size={14} />
+              {isAr ? 'خروج' : 'Logout'}
+            </button>
+          </div>
+        </div>
       </div>
+    </div>
+  );
+
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--bg-dash)', display: 'flex', flexDirection: 'column' }}>
+      <DashboardShell
+        dir={isAr ? 'rtl' : 'ltr'}
+        darkSidebar
+        activeKey={pathname}
+        mobileLogo={
+          <Link to="/" style={{ textDecoration: 'none' }}>
+            <ZekraLogo size={28} dark badge="للمستشفيات" />
+          </Link>
+        }
+        sidebarContent={sidebarContent}
+      >
+        {children}
+      </DashboardShell>
 
       {/* Add Doctor Modal */}
       <AnimatePresence>

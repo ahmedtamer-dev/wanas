@@ -68,7 +68,7 @@ export default function MobileShowcasePage() {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
         mediaRecorderRef.current.stop();
-      } catch {}
+      } catch { }
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -77,7 +77,7 @@ export default function MobileShowcasePage() {
     if (audioCtxRef.current) {
       try {
         audioCtxRef.current.close();
-      } catch {}
+      } catch { }
       audioCtxRef.current = null;
     }
   };
@@ -117,7 +117,7 @@ export default function MobileShowcasePage() {
           }
         };
         mr.start();
-      } catch {}
+      } catch { }
 
       // Setup Web Audio API Analyser for real-time bars
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -194,7 +194,7 @@ export default function MobileShowcasePage() {
     setPlayingRecId(rec.id);
     if (rec.audioUrl && audioElRef.current) {
       audioElRef.current.src = rec.audioUrl;
-      audioElRef.current.play().catch(() => {});
+      audioElRef.current.play().catch(() => { });
     }
   };
 
@@ -219,7 +219,7 @@ export default function MobileShowcasePage() {
       {/* Clean Public Header */}
       <header
         style={{
-          padding: '16px 24px',
+          padding: '12px clamp(14px, 3vw, 24px)',
           borderBottom: '1px solid var(--border)',
           background: 'var(--header-glass)',
           backdropFilter: 'blur(12px)',
@@ -311,16 +311,17 @@ export default function MobileShowcasePage() {
           maxWidth: 1240,
           width: '100%',
           margin: '0 auto',
-          padding: '32px 24px 48px',
+          padding: 'clamp(18px, 4vw, 32px) clamp(14px, 4vw, 24px) 48px',
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 44,
+          gap: 'clamp(24px, 4vw, 44px)',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
         {/* Interactive Phone Frame */}
         <motion.div
+          className="showcase-phone"
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -339,6 +340,7 @@ export default function MobileShowcasePage() {
           }}
         >
           <div
+            className="showcase-phone-inner"
             style={{
               flex: 1,
               borderRadius: 38,
@@ -347,8 +349,8 @@ export default function MobileShowcasePage() {
                 screen === 'recording'
                   ? 'linear-gradient(180deg, #5AA8FA 0%, #2F8BF2 45%, #1A6FE0 100%)'
                   : screen === 'sent'
-                  ? 'radial-gradient(ellipse 80% 45% at 50% 30%, rgba(26,124,240,0.20) 0%, rgba(26,124,240,0) 70%), var(--bg-landing)'
-                  : 'var(--surface)',
+                    ? 'radial-gradient(ellipse 80% 45% at 50% 30%, rgba(26,124,240,0.20) 0%, rgba(26,124,240,0) 70%), var(--bg-landing)'
+                    : 'var(--surface)',
               display: 'flex',
               flexDirection: 'column',
               position: 'relative',
@@ -1120,7 +1122,8 @@ export default function MobileShowcasePage() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
           style={{
-            flex: '1 1 400px',
+            flex: '1 1 320px',
+            minWidth: 0,
             maxWidth: 540,
             display: 'flex',
             flexDirection: 'column',
@@ -1236,7 +1239,7 @@ export default function MobileShowcasePage() {
             </div>
 
             {/* Live Biomarker Preview */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 95px), 1fr))', gap: 10 }}>
               {[
                 { label: isAr ? 'إيقاع الكلام' : 'Speech Pace', val: screen === 'recording' ? (isAr ? 'طبيعي' : 'Normal') : '—' },
                 { label: isAr ? 'التوقفات' : 'Pauses', val: screen === 'recording' ? (isAr ? '0.8 ث' : '0.8s') : '—' },

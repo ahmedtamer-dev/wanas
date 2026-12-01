@@ -59,7 +59,7 @@ export default function LoginPage() {
         color: 'var(--ink)',
         display: 'flex',
         flexDirection: 'column',
-        padding: '24px',
+        padding: 'clamp(14px, 4vw, 24px)',
       }}
     >
       {/* Top Bar */}
@@ -69,6 +69,8 @@ export default function LoginPage() {
           width: '100%',
           margin: '0 auto',
           display: 'flex',
+          flexWrap: 'wrap',
+          gap: 12,
           justifyContent: 'space-between',
           alignItems: 'center',
         }}
@@ -131,6 +133,7 @@ export default function LoginPage() {
         }}
       >
         <motion.div
+          className="login-card"
           initial={{ opacity: 0, y: 24, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}

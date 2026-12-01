@@ -24,6 +24,7 @@ import {
   Flame,
   ArrowUp,
   Mail,
+  Menu,
 } from 'lucide-react';
 import {
   ZekraLogo,
@@ -88,9 +89,18 @@ export default function LandingPage() {
   const [signalPlaying, setSignalPlaying] = useState(false);
   const [previewTab, setPreviewTab] = useState('patients');
   const [openFaq, setOpenFaq] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoSubmitted, setDemoSubmitted] = useState(false);
   const [demoForm, setDemoForm] = useState({ name: '', clinic: '', phone: '' });
+
+  const navLinks = [
+    { href: '#how', label: isAr ? 'كيف يعمل' : 'How it works' },
+    { href: '#signals', label: isAr ? 'ماذا يسمع الذكاء الاصطناعي' : 'AI Signals' },
+    { href: '#doctors', label: isAr ? 'للأطباء' : 'For Doctors' },
+    { href: '#families', label: isAr ? 'للعائلات' : 'For Families' },
+    { href: '#faq', label: isAr ? 'الأسئلة' : 'FAQ' },
+  ];
 
   const handleDemoSubmit = (e) => {
     e.preventDefault();
@@ -132,46 +142,37 @@ export default function LandingPage() {
           style={{
             maxWidth: 1240,
             margin: '0 auto',
-            padding: '14px 24px',
+            padding: '12px clamp(14px, 3vw, 24px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 20,
-            flexWrap: 'wrap',
+            gap: 16,
           }}
         >
-          <a href="#top" style={{ textDecoration: 'none' }}>
-            <ZekraLogo size={34} />
+          <a href="#top" style={{ textDecoration: 'none', flexShrink: 0 }}>
+            <ZekraLogo size={32} />
           </a>
 
           <div
+            className="landing-desktop-links"
             style={{
-              display: 'flex',
-              alignItems: 'center',
               gap: 24,
-              flexWrap: 'wrap',
               fontSize: 15,
               fontWeight: 500,
             }}
           >
-            <a href="#how" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'كيف يعمل' : 'How it works'}
-            </a>
-            <a href="#signals" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'ماذا يسمع الذكاء الاصطناعي' : 'AI Signals'}
-            </a>
-            <a href="#doctors" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'للأطباء' : 'For Doctors'}
-            </a>
-            <a href="#families" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'للعائلات' : 'For Families'}
-            </a>
-            <a href="#faq" style={{ color: 'var(--ink-secondary)', textDecoration: 'none' }}>
-              {isAr ? 'الأسئلة' : 'FAQ'}
-            </a>
+            {navLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                style={{ color: 'var(--ink-secondary)', textDecoration: 'none', whiteSpace: 'nowrap' }}
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="landing-desktop-actions" style={{ gap: 10 }}>
             <LangToggle />
             <motion.button
               whileHover={{ y: -1, scale: 1.05 }}
@@ -204,6 +205,7 @@ export default function LandingPage() {
                 textDecoration: 'none',
                 fontWeight: 700,
                 fontSize: 14,
+                whiteSpace: 'nowrap',
               }}
             >
               {isAr ? 'دخول النظام' : 'System Login'}
@@ -220,12 +222,139 @@ export default function LandingPage() {
                 textDecoration: 'none',
                 fontWeight: 700,
                 fontSize: 14,
+                whiteSpace: 'nowrap',
               }}
             >
               {isAr ? 'جرّب التطبيق الآن' : 'Try Live Demo'}
             </Link>
           </div>
+
+          {/* Mobile Navbar Controls */}
+          <div className="landing-mobile-controls">
+            <LangToggle />
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              onClick={toggleDarkMode}
+              aria-label={darkMode ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: '50%',
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--ink)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <ThemeIcon darkMode={darkMode} size={16} />
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label={isAr ? 'القائمة' : 'Menu'}
+              aria-expanded={mobileMenuOpen}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                background: 'var(--surface)',
+                color: 'var(--ink)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </motion.button>
+          </div>
         </nav>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              style={{
+                overflow: 'hidden',
+                borderTop: '1px solid var(--border)',
+                background: 'var(--surface)',
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: 1240,
+                  margin: '0 auto',
+                  padding: '16px clamp(16px, 4vw, 24px) 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                {navLinks.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      color: 'var(--ink)',
+                      textDecoration: 'none',
+                      fontSize: 15,
+                      fontWeight: 600,
+                      background: 'var(--surface-soft)',
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 6 }}>
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      textAlign: 'center',
+                      padding: '11px 14px',
+                      borderRadius: 999,
+                      color: 'var(--ink)',
+                      background: 'var(--surface-soft)',
+                      border: '1px solid var(--border)',
+                      textDecoration: 'none',
+                      fontWeight: 700,
+                      fontSize: 14,
+                    }}
+                  >
+                    {isAr ? 'دخول النظام' : 'System Login'}
+                  </Link>
+                  <Link
+                    to="/try"
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      textAlign: 'center',
+                      padding: '11px 14px',
+                      borderRadius: 999,
+                      background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                      color: '#FFFFFF',
+                      textDecoration: 'none',
+                      fontWeight: 700,
+                      fontSize: 14,
+                    }}
+                  >
+                    {isAr ? 'جرّب التطبيق' : 'Live Demo'}
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* ============ HERO ============ */}
@@ -273,12 +402,12 @@ export default function LandingPage() {
           style={{
             maxWidth: 1240,
             margin: '0 auto',
-            padding: '64px 24px 0',
+            padding: 'clamp(36px, 6vw, 64px) clamp(16px, 4vw, 24px) 0',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             textAlign: 'center',
-            gap: 24,
+            gap: 20,
           }}
         >
           <motion.div
@@ -412,26 +541,14 @@ export default function LandingPage() {
           </motion.div>
 
           {/* stage: phone + floating cards */}
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 1140,
-              marginTop: 32,
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: 24,
-            }}
-          >
+          <div className="hero-stage">
             {/* right cards */}
             <motion.div
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
-              className="float-slow"
+              className="float-slow hero-float-right"
               style={{
-                marginTop: 80,
                 display: 'flex',
                 gap: 10,
                 padding: 10,
@@ -443,8 +560,8 @@ export default function LandingPage() {
               }}
             >
               <div
+                className="hero-float-stat"
                 style={{
-                  width: 150,
                   background: 'var(--surface)',
                   borderRadius: 18,
                   padding: 14,
@@ -482,8 +599,8 @@ export default function LandingPage() {
               </div>
 
               <div
+                className="hero-float-stat"
                 style={{
-                  width: 150,
                   background: 'var(--surface)',
                   borderRadius: 18,
                   padding: 14,
@@ -526,11 +643,8 @@ export default function LandingPage() {
               initial={{ opacity: 0, x: -24 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 0.35 }}
-              className="float-slow-delayed"
+              className="float-slow-delayed hero-float-left"
               style={{
-                marginTop: 110,
-                width: 340,
-                maxWidth: '100%',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
@@ -603,11 +717,8 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.25 }}
+              className="hero-phone"
               style={{
-                position: 'relative',
-                width: 320,
-                height: 520,
-                marginInline: 'auto',
                 borderRadius: '52px 52px 0 0',
                 background: '#121A2A',
                 padding: '11px 11px 0',
@@ -778,21 +889,21 @@ export default function LandingPage() {
       </section>
 
       {/* ============ PROBLEM ============ */}
-      <section style={{ maxWidth: 1240, margin: '0 auto', padding: '48px 24px 96px' }}>
+      <section className="landing-section">
         <FadeUp>
           <div
             style={{
               background: 'var(--surface)',
-              borderRadius: 32,
-              padding: 'clamp(28px, 5vw, 56px)',
+              borderRadius: 'clamp(22px, 4vw, 32px)',
+              padding: 'clamp(24px, 5vw, 56px)',
               display: 'flex',
               flexWrap: 'wrap',
-              gap: 48,
+              gap: 'clamp(28px, 4vw, 48px)',
               alignItems: 'center',
               border: '1px solid var(--border)',
             }}
           >
-            <div style={{ flex: '1 1 360px', minWidth: 0 }}>
+            <div style={{ flex: '1 1 300px', minWidth: 0 }}>
               <p style={{ margin: '0 0 14px', fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>
                 {isAr ? 'لماذا VoxMind؟' : 'Why VoxMind?'}
               </p>
@@ -810,11 +921,11 @@ export default function LandingPage() {
 
             <div
               style={{
-                flex: '1.4 1 460px',
+                flex: '1.4 1 380px',
                 minWidth: 0,
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: 32,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))',
+                gap: 28,
               }}
             >
               {[
@@ -850,9 +961,9 @@ export default function LandingPage() {
       </section>
 
       {/* ============ HOW IT WORKS ============ */}
-      <section id="how" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 112px' }}>
+      <section id="how" className="landing-section-tight">
         <FadeUp>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 720, marginBottom: 48 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 720, marginBottom: 'clamp(28px, 4vw, 48px)' }}>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>{isAr ? 'كيف يعمل' : 'How it works'}</p>
             <h2
               style={{
@@ -870,7 +981,7 @@ export default function LandingPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
             gap: 20,
           }}
         >
@@ -997,16 +1108,14 @@ export default function LandingPage() {
       {/* ============ SIGNALS ============ */}
       <section id="signals" style={{ background: '#0E1726', color: '#F7FAFE' }}>
         <div
+          className="landing-section"
           style={{
-            maxWidth: 1240,
-            margin: '0 auto',
-            padding: '112px 24px',
             display: 'flex',
             flexWrap: 'wrap',
-            gap: 64,
+            gap: 'clamp(32px, 5vw, 64px)',
           }}
         >
-          <div style={{ flex: '1 1 360px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div style={{ flex: '1 1 310px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#E9A23B' }}>
               {isAr ? 'ماذا يسمع الذكاء الاصطناعي؟' : 'What does the AI hear?'}
             </p>
@@ -1172,10 +1281,10 @@ export default function LandingPage() {
 
           <div
             style={{
-              flex: '1.5 1 520px',
+              flex: '1.5 1 420px',
               minWidth: 0,
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
               gap: 1,
               background: '#223049',
               borderRadius: 28,
@@ -1246,20 +1355,20 @@ export default function LandingPage() {
       </section>
 
       {/* ============ DOCTORS ============ */}
-      <section id="doctors" style={{ maxWidth: 1240, margin: '0 auto', padding: '112px 24px' }}>
+      <section id="doctors" className="landing-section">
         <div
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            gap: 48,
+            gap: 'clamp(28px, 4vw, 48px)',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 48,
+            marginBottom: 'clamp(28px, 4vw, 48px)',
           }}
         >
           <div
             style={{
-              flex: '1 1 420px',
+              flex: '1 1 320px',
               minWidth: 0,
               display: 'flex',
               flexDirection: 'column',
@@ -1400,6 +1509,7 @@ export default function LandingPage() {
               }}
             >
               <div
+                className="mock-dash-sidebar"
                 style={{
                   flex: '0 1 220px',
                   minWidth: 0,
@@ -1458,8 +1568,9 @@ export default function LandingPage() {
               </div>
 
               <div
+                className="mock-dash-body"
                 style={{
-                  flex: '999 1 560px',
+                  flex: '999 1 420px',
                   minWidth: 0,
                   padding: 24,
                   display: 'flex',
@@ -1470,7 +1581,7 @@ export default function LandingPage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))',
                     gap: 12,
                   }}
                 >
@@ -1654,18 +1765,18 @@ export default function LandingPage() {
       </section>
 
       {/* ============ FAMILIES ============ */}
-      <section id="families" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 112px' }}>
+      <section id="families" className="landing-section-tight">
         <FadeUp>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 56, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(28px, 4vw, 56px)', alignItems: 'center' }}>
             <motion.div
               whileHover={{ scale: 1.015 }}
               transition={{ type: 'spring', stiffness: 260, damping: 22 }}
               style={{
-                flex: '1 1 460px',
+                flex: '1 1 320px',
                 minWidth: 0,
                 position: 'relative',
                 aspectRatio: '16 / 11',
-                borderRadius: 32,
+                borderRadius: 'clamp(22px, 4vw, 32px)',
                 overflow: 'hidden',
                 background: '#DCEAFB',
                 boxShadow: '0 22px 46px -22px rgba(14,23,38,0.28)',
@@ -1689,7 +1800,7 @@ export default function LandingPage() {
 
             <div
               style={{
-                flex: '1 1 420px',
+                flex: '1 1 320px',
                 minWidth: 0,
                 display: 'flex',
                 flexDirection: 'column',
@@ -1791,27 +1902,27 @@ export default function LandingPage() {
       </section>
 
       {/* ============ APP DOWNLOAD ============ */}
-      <section id="download" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 112px' }}>
+      <section id="download" className="landing-section-tight">
         <div
           style={{
             background: 'var(--primary-soft)',
-            borderRadius: 40,
-            padding: '64px 56px 0',
+            borderRadius: 'clamp(24px, 4vw, 40px)',
+            padding: 'clamp(28px, 5vw, 64px) clamp(20px, 5vw, 56px) 0',
             display: 'flex',
             flexWrap: 'wrap',
-            gap: 48,
+            gap: 'clamp(24px, 4vw, 48px)',
             alignItems: 'flex-end',
             overflow: 'hidden',
           }}
         >
           <div
             style={{
-              flex: '1 1 420px',
+              flex: '1 1 320px',
               minWidth: 0,
               display: 'flex',
               flexDirection: 'column',
               gap: 22,
-              paddingBottom: 64,
+              paddingBottom: 'clamp(16px, 4vw, 64px)',
             }}
           >
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>{isAr ? 'تطبيق المريض' : 'Patient App'}</p>
@@ -1852,11 +1963,11 @@ export default function LandingPage() {
 
           <div
             style={{
-              flex: '1 1 420px',
+              flex: '1 1 320px',
               minWidth: 0,
               alignSelf: 'stretch',
               position: 'relative',
-              minHeight: 420,
+              minHeight: 'clamp(260px, 45vw, 420px)',
               borderRadius: '28px 28px 0 0',
               overflow: 'hidden',
               background: '#DCEAFB',
@@ -1879,9 +1990,9 @@ export default function LandingPage() {
       </section>
 
       {/* ============ PRIVACY ============ */}
-      <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 112px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
-          <div style={{ flex: '1 1 380px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <section className="landing-section-tight">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(28px, 4vw, 48px)', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 310px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1A7CF0' }}>{isAr ? 'الخصوصية' : 'Privacy'}</p>
             <h2
               style={{
@@ -1899,10 +2010,10 @@ export default function LandingPage() {
           </div>
           <div
             style={{
-              flex: '1.3 1 480px',
+              flex: '1.3 1 380px',
               minWidth: 0,
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
               gap: 14,
             }}
           >
@@ -1937,7 +2048,7 @@ export default function LandingPage() {
       </section>
 
       {/* ============ FAQ ============ */}
-      <section id="faq" style={{ maxWidth: 880, margin: '0 auto', padding: '0 24px 112px' }}>
+      <section id="faq" style={{ maxWidth: 880, margin: '0 auto', padding: '0 clamp(16px, 4vw, 24px) clamp(56px, 7vw, 112px)' }}>
         <h2
           style={{
             margin: '0 0 32px',
@@ -2011,13 +2122,12 @@ export default function LandingPage() {
       </section>
 
       {/* ============ CTA ============ */}
-      <section id="cta" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 24px 96px' }}>
+      <section id="cta" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 clamp(16px, 4vw, 24px) clamp(56px, 7vw, 96px)' }}>
         <div
+          className="cta-banner"
           style={{
             background: '#1A7CF0',
             color: '#FFFFFF',
-            borderRadius: 40,
-            padding: '72px 48px',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',

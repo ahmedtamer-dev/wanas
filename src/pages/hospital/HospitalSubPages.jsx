@@ -39,7 +39,7 @@ export function HospitalPatients() {
           overflow: 'hidden',
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll">
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680, textAlign: 'right' }}>
             <thead>
               <tr style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
@@ -142,7 +142,7 @@ export function HospitalAlerts() {
                   justifyContent: 'space-between',
                 }}
               >
-                <div style={{ flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 18, fontWeight: 900 }}>{p.name}</span>
                     <StatusPill status={p.status} />

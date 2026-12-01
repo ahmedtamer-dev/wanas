@@ -236,12 +236,12 @@ export default function DoctorPatientDetail() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <section
           style={{
-            flex: '2 1 540px',
+            flex: '2 1 340px',
             minWidth: 0,
             background: 'var(--surface)',
             border: '1px solid var(--border-soft)',
             borderRadius: 24,
-            padding: '20px 22px',
+            padding: 'clamp(16px, 3vw, 20px) clamp(16px, 3vw, 22px)',
             display: 'flex',
             flexDirection: 'column',
             gap: 16,
@@ -410,7 +410,7 @@ export default function DoctorPatientDetail() {
             </AnimatePresence>
           </div>
 
-          <div dir="ltr" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-muted)' }}>
+          <div dir="ltr" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-muted)' }}>
             {trend.labels.map((lbl) => (
               <span key={lbl}>{lbl}</span>
             ))}
@@ -419,12 +419,10 @@ export default function DoctorPatientDetail() {
 
         {/* 6 Biomarker Cards */}
         <section
+          className="grid-2-auto"
           style={{
             flex: '1 1 300px',
             minWidth: 0,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: 12,
           }}
         >
           {patient.metrics.map((m, idx) => (

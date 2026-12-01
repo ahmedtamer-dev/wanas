@@ -15,7 +15,7 @@ import {
   Send,
   CheckCircle2,
 } from 'lucide-react';
-import { ZekraLogo, AnimatedWaveform, StatusPill, LangToggle, ThemeIcon } from '../../components/Brand';
+import { ZekraLogo, AnimatedWaveform, StatusPill, LangToggle, ThemeIcon, DashboardShell } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
 
 const WEEK_DAYS = [
@@ -78,174 +78,164 @@ export default function PatientDashboard() {
     { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: <Settings size={20} /> },
   ];
 
-  return (
-    <div dir={isAr ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', background: 'var(--bg-dash)', color: 'var(--ink)', display: 'flex', flexWrap: 'wrap' }}>
-      <audio ref={audioRef} onEnded={() => setPlayingId(null)} />
+  const sidebarContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
+      <div style={{ padding: '0 8px 24px' }}>
+        <Link to="/" style={{ textDecoration: 'none' }}>
+          <ZekraLogo size={32} badge="للمريض والعائلة" />
+        </Link>
+      </div>
 
-      {/* Sidebar */}
-      <aside
+      {navItems.map((item) => {
+        const active = tab === item.id;
+        return (
+          <button
+            key={item.id}
+            onClick={() => setTab(item.id)}
+            style={{
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              padding: '12px 14px',
+              borderRadius: 14,
+              border: 'none',
+              textAlign: 'right',
+              fontSize: 15,
+              fontWeight: active ? 700 : 500,
+              background: 'transparent',
+              color: active ? '#FFFFFF' : 'var(--ink-secondary)',
+              cursor: 'pointer',
+              transition: 'color 0.2s ease',
+            }}
+          >
+            {active && (
+              <motion.span
+                layoutId="patient-nav-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: 14,
+                  background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                  boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
+                  zIndex: 0,
+                }}
+              />
+            )}
+            <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12 }}>
+              {item.icon}
+              <span>{item.label}</span>
+            </span>
+          </button>
+        );
+      })}
+
+      <div
         style={{
-          flex: '1 1 240px',
-          maxWidth: 260,
-          minWidth: 220,
-          background: 'var(--surface)',
-          borderLeft: '1px solid var(--border-soft)',
-          padding: '24px 16px',
+          marginTop: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: 4,
+          gap: 10,
+          padding: '16px 8px 0',
+          borderTop: '1px solid var(--border-soft)',
         }}
       >
-        <div style={{ padding: '0 8px 24px' }}>
-          <Link to="/" style={{ textDecoration: 'none' }}>
-            <ZekraLogo size={32} badge="للمريض والعائلة" />
-          </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              background: 'var(--primary-soft)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 15,
+              fontWeight: 900,
+              color: 'var(--primary)',
+              flexShrink: 0,
+            }}
+          >
+            {isAr ? 'م' : 'M'}
+          </span>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{mahmoud.name}</div>
+            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{isAr ? 'ملف' : 'File'} #{mahmoud.fileNumber}</div>
+          </div>
         </div>
 
-        {navItems.map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id)}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="dash-mobile-hide">
+            <LangToggle dropUp style={{ width: '100%' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <motion.button
+              className="dash-mobile-hide"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={toggleDarkMode}
               style={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '12px 14px',
-                borderRadius: 14,
-                border: 'none',
-                textAlign: 'right',
-                fontSize: 15,
-                fontWeight: active ? 700 : 500,
-                background: 'transparent',
-                color: active ? '#FFFFFF' : 'var(--ink-secondary)',
-                cursor: 'pointer',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              {active && (
-                <motion.span
-                  layoutId="patient-nav-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: 14,
-                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
-                    boxShadow: '0 10px 22px -10px rgba(26,124,240,0.7)',
-                    zIndex: 0,
-                  }}
-                />
-              )}
-              <span style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 12 }}>
-                {item.icon}
-                <span>{item.label}</span>
-              </span>
-            </button>
-          );
-        })}
-
-        <div
-          style={{
-            marginTop: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-            padding: '16px 8px 0',
-            borderTop: '1px solid var(--border-soft)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                background: 'var(--primary-soft)',
+                flex: 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 15,
-                fontWeight: 900,
-                color: 'var(--primary)',
-                flexShrink: 0,
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                background: 'var(--surface-soft)',
+                color: 'var(--ink)',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
               }}
             >
-              {isAr ? 'م' : 'M'}
-            </span>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700 }}>{mahmoud.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{isAr ? 'ملف' : 'File'} #{mahmoud.fileNumber}</div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <LangToggle dropUp style={{ width: '100%' }} />
-            <div style={{ display: 'flex', gap: 8 }}>
-              <motion.button
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={toggleDarkMode}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-soft)',
-                  color: 'var(--ink)',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <ThemeIcon darkMode={darkMode} size={14} />
-                {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
-              </motion.button>
-              <button
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '8px 10px',
-                  borderRadius: 12,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-soft)',
-                  color: '#EF4444',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                <LogOut size={14} />
-                {isAr ? 'خروج' : 'Logout'}
-              </button>
-            </div>
+              <ThemeIcon darkMode={darkMode} size={14} />
+              {darkMode ? (isAr ? 'فاتح' : 'Light') : (isAr ? 'داكن' : 'Dark')}
+            </motion.button>
+            <button
+              onClick={() => {
+                logout();
+                navigate('/login');
+              }}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 12,
+                border: '1px solid var(--border)',
+                background: 'var(--surface-soft)',
+                color: '#EF4444',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <LogOut size={14} />
+              {isAr ? 'خروج' : 'Logout'}
+            </button>
           </div>
         </div>
-      </aside>
+      </div>
+    </div>
+  );
 
-      {/* Main Content */}
-      <main
-        style={{
-          flex: '999 1 560px',
-          minWidth: 0,
-          padding: '28px 32px 40px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 24,
-        }}
+  return (
+    <>
+      <audio ref={audioRef} onEnded={() => setPlayingId(null)} />
+      <DashboardShell
+        dir={isAr ? 'rtl' : 'ltr'}
+        activeKey={tab}
+        mobileLogo={
+          <Link to="/" style={{ textDecoration: 'none' }}>
+            <ZekraLogo size={28} badge="للمريض والعائلة" />
+          </Link>
+        }
+        sidebarContent={sidebarContent}
       >
         {tab === 'overview' && (
           <>
@@ -316,12 +306,12 @@ export default function PatientDashboard() {
 
             {/* Weekly Tracker & AI Summary */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-              <div style={{ flex: '1 1 360px', background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ flex: '1 1 280px', minWidth: 0, background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 'clamp(16px, 3vw, 22px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isAr ? 'تسجيلات هذا الأسبوع' : 'This Week\'s Check-ins'}</h2>
                   <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? '6 من 7 أيام' : '6 of 7 days'}</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, textAlign: 'center', fontSize: 12, color: 'var(--ink-muted)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center', fontSize: 11, color: 'var(--ink-muted)' }}>
                   {WEEK_DAYS.map((d) => (
                     <div key={d.day} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                       <span
@@ -345,7 +335,7 @@ export default function PatientDashboard() {
                 </div>
               </div>
 
-              <div style={{ flex: '1 1 360px', background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ flex: '1 1 280px', minWidth: 0, background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 'clamp(16px, 3vw, 22px)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Sparkles size={19} color="#1A7CF0" />
                   <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{isAr ? 'ملخص VoxMind المطمئن' : 'VoxMind Weekly Reassurance'}</h2>
@@ -542,7 +532,7 @@ export default function PatientDashboard() {
             </div>
           </>
         )}
-      </main>
-    </div>
+      </DashboardShell>
+    </>
   );
 }

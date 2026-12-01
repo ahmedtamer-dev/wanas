@@ -78,8 +78,9 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
           <label
+            className="search-pill"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -89,7 +90,6 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
               borderRadius: 999,
               padding: '0 16px',
               height: 48,
-              minWidth: 260,
               color: 'var(--ink-muted)',
             }}
           >
@@ -352,7 +352,7 @@ export default function DoctorOverview({ onOpenInvite, directoryMode = false }) 
             </div>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="table-scroll">
             <table
               style={{
                 width: '100%',

@@ -59,6 +59,7 @@ export default function FamilyApp() {
     <div style={{ minHeight: '100vh', background: 'var(--bg-mobile-outer)', display: 'flex', flexDirection: 'column' }}>
       <AppSwitcherBar />
       <div
+        className="family-phone-wrap"
         style={{
           flex: 1,
           display: 'flex',
@@ -68,6 +69,7 @@ export default function FamilyApp() {
         }}
       >
         <div
+          className="family-phone-frame"
           dir={isAr ? 'rtl' : 'ltr'}
           style={{
             width: 390,

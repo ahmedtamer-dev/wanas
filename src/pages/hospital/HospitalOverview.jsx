@@ -64,8 +64,9 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
           <label
+            className="search-pill"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -75,7 +76,6 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
               borderRadius: 999,
               padding: '0 16px',
               height: 48,
-              minWidth: 260,
               color: 'var(--ink-muted)',
             }}
           >
@@ -268,14 +268,14 @@ export default function HospitalOverview({ onOpenAddDoctor, doctorsOnlyMode = fa
             overflow: 'hidden',
           }}
         >
-          <div style={{ padding: '20px 20px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ padding: '20px 20px 14px', display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
               {isAr ? 'أطباء المستشفى' : 'Hospital Doctors'} ({filteredDoctors.length})
             </h2>
             <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'اضغط على أي طبيب لعرض ملفه' : 'Click any doctor to view details'}</span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div className="table-scroll">
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680, textAlign: 'right' }}>
               <thead>
                 <tr style={{ fontSize: 13, color: 'var(--ink-muted)' }}>

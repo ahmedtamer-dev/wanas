@@ -90,7 +90,7 @@ export function DoctorAlerts() {
                   justifyContent: 'space-between',
                 }}
               >
-                <div style={{ flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 18, fontWeight: 900 }}>{p.name}</span>
                     <StatusPill status={p.status} />
@@ -315,7 +315,8 @@ export function DoctorReports() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <div
           style={{
-            flex: '1 1 280px',
+            flex: '1 1 250px',
+            minWidth: 0,
             background: 'var(--surface)',
             border: '1px solid var(--border-soft)',
             borderRadius: 22,
@@ -354,11 +355,12 @@ export function DoctorReports() {
 
         <div
           style={{
-            flex: '2 1 520px',
+            flex: '2 1 340px',
+            minWidth: 0,
             background: 'var(--surface)',
             border: '1px solid var(--border-soft)',
             borderRadius: 24,
-            padding: 28,
+            padding: 'clamp(18px, 3vw, 28px)',
             display: 'flex',
             flexDirection: 'column',
             gap: 18,
