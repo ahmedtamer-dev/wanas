@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   X,
   Printer,
+  Send,
 } from 'lucide-react';
 import { StatusPill, AnimatedWaveform } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
@@ -25,7 +26,7 @@ function buildPath(values, width = 760) {
 
 export default function DoctorPatientDetail() {
   const { id } = useParams();
-  const { patients, updateRecordingNote, isAr } = useZekra();
+  const { patients, updateRecordingNote, sendReportToPatient, isAr } = useZekra();
   const patient = patients.find((p) => p.id === id) || patients[0];
 
   const [timeframe, setTimeframe] = useState('12w');
@@ -36,6 +37,8 @@ export default function DoctorPatientDetail() {
   const [noteSaved, setNoteSaved] = useState(false);
   const [callModalOpen, setCallModalOpen] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [reportNoteDraft, setReportNoteDraft] = useState('');
+  const [reportSent, setReportSent] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const selectedRec =
@@ -45,6 +48,8 @@ export default function DoctorPatientDetail() {
     setSelectedRecId(patient.recordings[0]?.id || null);
     setIsPlaying(false);
     setPlaySeconds(0);
+    setReportNoteDraft('');
+    setReportSent(false);
   }, [patient.id]);
 
   useEffect(() => {
@@ -745,7 +750,7 @@ export default function DoctorPatientDetail() {
                 gap: 14,
               }}
             >
-              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>ال{isAr ? 'اتصال بالمرافق' : 'Call Caregiver'}</h3>
+              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>{isAr ? 'الاتصال بالمرافق' : 'Call Caregiver'}</h3>
               <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)' }}>
                 {patient.companion} — {patient.companionPhone}
               </p>
@@ -843,39 +848,146 @@ export default function DoctorPatientDetail() {
               <div style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
                 {isAr ? `ملف #${patient.fileNumber} · ${patient.diagnosis} · الطبيب المعالج: د. سارة الشريف` : `File #${patient.fileNumber} · ${patient.diagnosis} · Physician: Dr. Sara El-Sherif`}
               </div>
-              <div style={{ background: 'var(--bg-landing)', borderRadius: 16, padding: 16, fontSize: 15, lineHeight: 1.8 }}>
-                <strong>{isAr ? 'ملخص الحالة:' : 'Summary:'}</strong> {patient.aiSummary}
+              <div
+                style={{
+                  background: 'var(--surface-soft)',
+                  border: '1px solid var(--border-soft)',
+                  borderRadius: 16,
+                  padding: 16,
+                  fontSize: 15,
+                  lineHeight: 1.8,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 800, marginBottom: 6 }}>
+                  <Sparkles size={15} color="#1A7CF0" />
+                  <span>{isAr ? 'ملخص الحالة بالذكاء الاصطناعي:' : 'AI Clinical Summary:'}</span>
+                </div>
+                <span style={{ color: 'var(--ink-secondary)' }}>{patient.aiSummary}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 10 }}>
                 {patient.metrics.map((m) => (
-                  <div key={m.label} style={{ border: '1px solid var(--border)', borderRadius: 12, padding: 10 }}>
-                    <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{m.label}</div>
-                    <div style={{ fontSize: 17, fontWeight: 900 }}>{m.value}</div>
-                    <div style={{ fontSize: 12, color: m.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)' }}>
+                  <div
+                    key={m.label}
+                    style={{
+                      background: 'var(--surface-soft)',
+                      border: '1px solid var(--border-soft)',
+                      borderRadius: 14,
+                      padding: 12,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>{m.label}</div>
+                    <div style={{ fontSize: 19, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{m.value}</div>
+                    <span
+                      style={{
+                        alignSelf: 'flex-start',
+                        padding: '2px 9px',
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        background: m.tone === 'warn' ? 'var(--warn-bg)' : 'var(--ok-bg)',
+                        color: m.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)',
+                      }}
+                    >
                       {m.delta}
-                    </div>
+                    </span>
                   </div>
                 ))}
               </div>
-              <button
-                onClick={() => window.print()}
+              <div
                 style={{
-                  alignSelf: 'flex-start',
-                  display: 'inline-flex',
-                  alignItems: 'center',
+                  background: 'var(--primary-soft)',
+                  border: '1px solid rgba(26,124,240,0.2)',
+                  borderRadius: 16,
+                  padding: 14,
+                  display: 'flex',
+                  flexDirection: 'column',
                   gap: 8,
-                  padding: '12px 22px',
-                  borderRadius: 999,
-                  border: 'none',
-                  background: '#1A7CF0',
-                  color: '#FFFFFF',
-                  fontWeight: 700,
-                  cursor: 'pointer',
                 }}
               >
-                <Printer size={16} />
-                {isAr ? 'طباعة / حفظ كـ PDF' : 'Print / Save PDF'}
-              </button>
+                <label style={{ fontSize: 13.5, fontWeight: 800, color: '#1A7CF0' }}>
+                  {isAr ? 'توصية أو رسالة للمريض والعائلة (اختياري)' : 'Physician Recommendation for Patient & Family (Optional)'}
+                </label>
+                <textarea
+                  value={reportNoteDraft}
+                  onChange={(e) => setReportNoteDraft(e.target.value)}
+                  rows={2}
+                  placeholder={
+                    isAr
+                      ? 'أضف توجيهات أو رسالة مطمئنة تظهر مع التقرير في لوحة المريض...'
+                      : 'Add guidance or a reassuring note to include in the patient dashboard...'
+                  }
+                  style={{
+                    width: '100%',
+                    border: '1px solid var(--border)',
+                    borderRadius: 12,
+                    padding: '10px 12px',
+                    fontFamily: 'inherit',
+                    fontSize: 14,
+                    background: 'var(--surface)',
+                    color: 'var(--ink)',
+                    resize: 'vertical',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => {
+                    sendReportToPatient({
+                      patientId: patient.id,
+                      reportType: 'visit',
+                      doctorNote: reportNoteDraft,
+                    });
+                    setReportSent(true);
+                    setTimeout(() => setReportSent(false), 3500);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '12px 20px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: reportSent
+                      ? 'var(--ok-ink)'
+                      : 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                    boxShadow: reportSent ? 'none' : '0 10px 22px -10px rgba(26,124,240,0.65)',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {reportSent ? <CheckCircle2 size={16} /> : <Send size={16} />}
+                  {reportSent
+                    ? isAr
+                      ? 'تم الإرسال للمريض والعائلة'
+                      : 'Sent to Patient & Family'
+                    : isAr
+                    ? 'إرسال نسخة للمريض'
+                    : 'Send to Patient'}
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '12px 20px',
+                    borderRadius: 999,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-soft)',
+                    color: 'var(--ink)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Printer size={16} />
+                  {isAr ? 'طباعة / حفظ كـ PDF' : 'Print / Save PDF'}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}

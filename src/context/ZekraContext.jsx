@@ -9,6 +9,66 @@ import {
 
 const ZekraContext = createContext(null);
 
+const SHARED_REPORTS_STORAGE_KEY = 'voxmind_shared_reports';
+const RECORDING_NOTES_STORAGE_KEY = 'voxmind_recording_notes';
+const INITIAL_REC_NOTE_AR = 'تردد بسيط عند استدعاء كلمة "الجرنال".';
+const INITIAL_REC_NOTE_EN = 'Brief hesitation when recalling the word "newspaper".';
+
+const INITIAL_SHARED_REPORTS = [
+  {
+    id: 'rep-initial-mahmoud',
+    patientId: 'mahmoud',
+    reportType: 'periodic',
+    doctorName: 'د. سارة الشريف',
+    doctorNameEn: 'Dr. Sara El-Sherif',
+    doctorSpecialty: 'استشاري مخ وأعصاب',
+    doctorSpecialtyEn: 'Consultant Neurologist',
+    title: 'تقرير متابعة دوري · VoxMind',
+    titleEn: 'Periodic Follow-up Report · VoxMind',
+    createdAt: 'منذ يومين · ١١:٣٠ ص',
+    createdAtEn: '2 days ago · 11:30 AM',
+    status: 'stable',
+    doctorNote:
+      'أداء محمود الصوتي هذا الأسبوع مستقر ومشجع جداً. يُنصح بالاستمرار على التسجيل الصوتي الصباحي اليومي والتحدث مع العائلة حول الصور القديمة لتنشيط الاستدعاء اللغوي.',
+    doctorNoteEn:
+      'Mahmoud’s vocal performance this week is stable and very encouraging. Please continue the daily morning voice check-in and chatting with family around old photos to gently stimulate word recall.',
+    summary:
+      'الحالة الصوتية مستقرة ضمن خط الأساس مقارنة بالشهر الماضي، مع انتظام ممتاز في التسجيل اليومي لمدة 14 يوماً متصلة وترابط سردي جيد.',
+    summaryEn:
+      'Speech baseline remains stable compared to last month, with strong adherence across 14 consecutive daily check-ins and good narrative coherence.',
+    metrics: [
+      { label: 'الطلاقة اللغوية', labelEn: 'Speech Fluency', value: '91%', delta: 'مستقر', deltaEn: 'Stable', tone: 'ok' },
+      { label: 'معدل التوقفات', labelEn: 'Pause Rate', value: '1.1 ث', delta: 'طبيعي', deltaEn: 'Normal', tone: 'ok' },
+      { label: 'سرعة الكلام', labelEn: 'Speech Rate', value: '124 ك/د', delta: 'جيد', deltaEn: 'Good', tone: 'ok' },
+    ],
+    readByPatient: false,
+  },
+];
+
+function loadStoredJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function applyRecordingNotesMap(list, notesMap) {
+  if (!notesMap || typeof notesMap !== 'object') return list;
+  return list.map((p) => ({
+    ...p,
+    recordings: (p.recordings || []).map((r) => {
+      const key = `${p.id}:${r.id}`;
+      return Object.prototype.hasOwnProperty.call(notesMap, key)
+        ? { ...r, note: notesMap[key] }
+        : r;
+    }),
+  }));
+}
+
 export function ZekraProvider({ children }) {
   const [darkMode, setDarkMode] = useState(() => {
     try {
@@ -43,19 +103,45 @@ export function ZekraProvider({ children }) {
 
   const toggleDarkMode = () => setDarkMode((d) => !d);
   const toggleLang = () => setLang((l) => (l === 'ar' ? 'en' : 'ar'));
-  const [patients, setPatients] = useState(
-    PATIENTS.map((p, idx) => ({
+  const [patients, setPatients] = useState(() => {
+    const basePatients = PATIENTS.map((p, idx) => ({
       ...p,
       doctorId: idx < 4 ? 'dr-sara' : idx === 4 ? 'dr-tarek' : idx === 5 ? 'dr-layla' : 'dr-karim',
-    }))
-  );
+    }));
+    const savedNotes = loadStoredJson(RECORDING_NOTES_STORAGE_KEY, {});
+    return applyRecordingNotesMap(basePatients, savedNotes);
+  });
   const [doctors, setDoctors] = useState(DOCTORS);
   const [resolvedAlerts, setResolvedAlerts] = useState({});
   const [escalatedAlerts, setEscalatedAlerts] = useState({});
   const [familyMessages, setFamilyMessages] = useState(INITIAL_FAMILY_MESSAGES);
+  const [sharedReports, setSharedReports] = useState(() =>
+    loadStoredJson(SHARED_REPORTS_STORAGE_KEY, INITIAL_SHARED_REPORTS)
+  );
   const [familyNotifyTwoDays, setFamilyNotifyTwoDays] = useState(true);
   const [patientReminderTime, setPatientReminderTime] = useState('10:00 ص');
   const [patientFontLarge, setPatientFontLarge] = useState(false);
+
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === SHARED_REPORTS_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setSharedReports(parsed);
+        } catch {}
+      }
+      if (e.key === RECORDING_NOTES_STORAGE_KEY && e.newValue) {
+        try {
+          const notesMap = JSON.parse(e.newValue);
+          if (notesMap && typeof notesMap === 'object') {
+            setPatients((prev) => applyRecordingNotesMap(prev, notesMap));
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
   const [authUser, setAuthUser] = useState(() => {
     try {
       const raw = sessionStorage.getItem('voxmind_auth');
@@ -140,6 +226,13 @@ export function ZekraProvider({ children }) {
           : p
       )
     );
+    try {
+      const existing = loadStoredJson(RECORDING_NOTES_STORAGE_KEY, {});
+      localStorage.setItem(
+        RECORDING_NOTES_STORAGE_KEY,
+        JSON.stringify({ ...existing, [`${patientId}:${recordingId}`]: note })
+      );
+    } catch {}
   };
 
   const invitePatient = ({ name, age, stage, companion, companionPhone }) => {
@@ -237,16 +330,116 @@ export function ZekraProvider({ children }) {
     ]);
   };
 
+  const sendReportToPatient = ({ patientId, reportType = 'periodic', doctorNote = '' }) => {
+    const rawPatient = patients.find((p) => p.id === patientId) || patients[0];
+    if (!rawPatient) return null;
+    const enPatient = localizePatient(rawPatient, false);
+    const rawDoc = doctors.find((d) => d.id === rawPatient.doctorId) || doctors[0];
+    const enDoc = localizeDoctor(rawDoc, false);
+
+    const isVisit = reportType === 'visit';
+    const now = new Date();
+    const timeAr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    const timeEn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+    const newReport = {
+      id: `rep-${Date.now()}`,
+      patientId: rawPatient.id,
+      reportType,
+      doctorName: rawDoc?.name || 'د. سارة الشريف',
+      doctorNameEn: enDoc?.name || 'Dr. Sara El-Sherif',
+      doctorSpecialty: rawDoc?.specialty || 'استشاري مخ وأعصاب',
+      doctorSpecialtyEn: enDoc?.specialty || 'Consultant Neurologist',
+      title: isVisit ? 'تقرير زيارة سريرية · VoxMind' : 'تقرير متابعة دوري · VoxMind',
+      titleEn: isVisit ? 'Clinical Visit Report · VoxMind' : 'Periodic Follow-up Report · VoxMind',
+      createdAt: `اليوم · ${timeAr}`,
+      createdAtEn: `Today · ${timeEn}`,
+      status: rawPatient.status || 'stable',
+      doctorNote: doctorNote.trim(),
+      doctorNoteEn: doctorNote.trim(),
+      summary: rawPatient.aiSummary,
+      summaryEn: enPatient.aiSummary,
+      metrics: (rawPatient.metrics || []).map((m, idx) => ({
+        label: m.label,
+        labelEn: enPatient.metrics?.[idx]?.label || m.label,
+        value: m.value,
+        valueEn: enPatient.metrics?.[idx]?.value || m.value,
+        delta: m.delta,
+        deltaEn: enPatient.metrics?.[idx]?.delta || m.delta,
+        tone: m.tone,
+      })),
+      readByPatient: false,
+    };
+
+    setSharedReports((prev) => {
+      const updated = [newReport, ...prev];
+      try {
+        localStorage.setItem(SHARED_REPORTS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    return newReport;
+  };
+
+  const markReportRead = (reportId) => {
+    setSharedReports((prev) => {
+      let changed = false;
+      const updated = prev.map((rep) => {
+        if (rep.id === reportId && !rep.readByPatient) {
+          changed = true;
+          return { ...rep, readByPatient: true };
+        }
+        return rep;
+      });
+      if (!changed) return prev;
+      try {
+        localStorage.setItem(SHARED_REPORTS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
   const isAr = lang === 'ar';
 
   const localizedPatients = useMemo(
-    () => patients.map((p) => localizePatient(p, isAr)),
+    () =>
+      patients.map((p) => {
+        const lp = localizePatient(p, isAr);
+        if (isAr) return lp;
+        return {
+          ...lp,
+          recordings: (lp.recordings || []).map((r) => ({
+            ...r,
+            note: r.note === INITIAL_REC_NOTE_AR ? INITIAL_REC_NOTE_EN : r.note,
+          })),
+        };
+      }),
     [patients, isAr]
   );
 
   const localizedDoctors = useMemo(
     () => doctors.map((d) => localizeDoctor(d, isAr)),
     [doctors, isAr]
+  );
+
+  const localizedSharedReports = useMemo(
+    () =>
+      sharedReports.map((rep) => ({
+        ...rep,
+        doctorName: isAr ? rep.doctorName : rep.doctorNameEn || rep.doctorName,
+        doctorSpecialty: isAr ? rep.doctorSpecialty : rep.doctorSpecialtyEn || rep.doctorSpecialty,
+        title: isAr ? rep.title : rep.titleEn || rep.title,
+        createdAt: isAr ? rep.createdAt : rep.createdAtEn || rep.createdAt,
+        doctorNote: isAr ? rep.doctorNote : rep.doctorNoteEn || rep.doctorNote,
+        summary: isAr ? rep.summary : rep.summaryEn || rep.summary,
+        metrics: (rep.metrics || []).map((m) => ({
+          ...m,
+          label: isAr ? m.label : m.labelEn || m.label,
+          value: isAr ? m.value : m.valueEn || m.value,
+          delta: isAr ? m.delta : m.deltaEn || m.delta,
+        })),
+      })),
+    [sharedReports, isAr]
   );
 
   const activeAlerts = localizedPatients.filter(
@@ -296,6 +489,9 @@ export function ZekraProvider({ children }) {
         addPatientRecording,
         updateRecordingNote,
         invitePatient,
+        sharedReports: localizedSharedReports,
+        sendReportToPatient,
+        markReportRead,
         familyMessages: localizedFamilyMessages,
         sendFamilyMessage,
         familyNotifyTwoDays,
