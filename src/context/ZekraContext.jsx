@@ -6,13 +6,71 @@ import {
   localizePatient,
   localizeDoctor,
 } from '../data/mockData';
+import { formatAudioTime } from '../hooks/useVoiceRecorder';
+import { analyzeSpeechDetails } from '../utils/speechAnalysis';
 
 const ZekraContext = createContext(null);
 
 const SHARED_REPORTS_STORAGE_KEY = 'voxmind_shared_reports';
 const RECORDING_NOTES_STORAGE_KEY = 'voxmind_recording_notes';
+const CUSTOM_RECORDINGS_STORAGE_KEY = 'voxmind_custom_recordings';
+const FAMILY_MESSAGES_STORAGE_KEY = 'voxmind_family_messages';
+const FAMILY_MEMBERS_STORAGE_KEY = 'voxmind_family_members';
+const FAMILY_NOTIFY_STORAGE_KEY = 'voxmind_family_notify';
 const INITIAL_REC_NOTE_AR = 'تردد بسيط عند استدعاء كلمة "الجرنال".';
 const INITIAL_REC_NOTE_EN = 'Brief hesitation when recalling the word "newspaper".';
+
+const INITIAL_ALL_FAMILY_MESSAGES = [
+  ...INITIAL_FAMILY_MESSAGES.map((m) => ({
+    ...m,
+    patientId: 'mahmoud',
+    authorEn: m.sender === 'doctor' ? 'Dr. Sara El-Sherif' : 'Mona (Caregiver)',
+    readByDoctor: m.sender === 'doctor',
+    readByFamily: true,
+  })),
+  {
+    id: 'msg-fatma-1',
+    patientId: 'fatma',
+    sender: 'family',
+    author: 'أحمد (ابنها)',
+    authorEn: 'Ahmed (Son)',
+    time: 'اليوم · 9:20 ص',
+    timeEn: 'Today · 9:20 AM',
+    text: 'صباح الخير يا دكتورة سارة، والدتي سألت عن موعد المتابعة القادم وهل نستمر على التسجيل الصباحي يومياً؟',
+    textEn: 'Good morning Dr. Sara, my mother asked about the next follow-up date and whether we should keep the daily morning check-ins.',
+    readByDoctor: false,
+    readByFamily: true,
+  },
+];
+
+const INITIAL_FAMILY_MEMBERS = [
+  {
+    id: 'fam-mona',
+    patientId: 'mahmoud',
+    name: 'منى محمود',
+    nameEn: 'Mona Mahmoud',
+    relation: 'ابنته · المرافق الرئيسي',
+    relationEn: 'Daughter · Primary Caregiver',
+    initial: 'م',
+    initialEn: 'M',
+    phone: '0109-442-8190',
+    receiveAlerts: true,
+    primary: true,
+  },
+  {
+    id: 'fam-kareem',
+    patientId: 'mahmoud',
+    name: 'كريم محمود',
+    nameEn: 'Kareem Mahmoud',
+    relation: 'حفيده · متابع من العائلة',
+    relationEn: 'Grandson · Family Member',
+    initial: 'ك',
+    initialEn: 'K',
+    phone: '0102-311-4090',
+    receiveAlerts: false,
+    primary: false,
+  },
+];
 
 const INITIAL_SHARED_REPORTS = [
   {
@@ -69,6 +127,44 @@ function applyRecordingNotesMap(list, notesMap) {
   }));
 }
 
+function buildInitialPatients() {
+  const basePatients = PATIENTS.map((p, idx) => ({
+    ...p,
+    doctorId: idx < 4 ? 'dr-sara' : idx === 4 ? 'dr-tarek' : idx === 5 ? 'dr-layla' : 'dr-karim',
+  }));
+  const customList = loadStoredJson(CUSTOM_RECORDINGS_STORAGE_KEY, []);
+  const withCustom = Array.isArray(customList) && customList.length > 0
+    ? basePatients.map((p) => {
+        const extra = customList.filter((item) => item?.patientId === p.id && item?.recording).map((i) => i.recording);
+        return extra.length > 0
+          ? {
+              ...p,
+              lastRecording: 'الآن',
+              lastRecordingHours: 0,
+              streakDays: p.streakDays + extra.length,
+              recordings: [...extra, ...(p.recordings || [])],
+            }
+          : p;
+      })
+    : basePatients;
+  const savedNotes = loadStoredJson(RECORDING_NOTES_STORAGE_KEY, {});
+  return applyRecordingNotesMap(withCustom, savedNotes);
+}
+
+function persistCustomRecordings(records) {
+  try {
+    localStorage.setItem(CUSTOM_RECORDINGS_STORAGE_KEY, JSON.stringify(records));
+  } catch {
+    // If localStorage quota is tight with large audio payloads, store metadata + recent audio only
+    try {
+      const stripped = records.map((item, idx) =>
+        idx < 2 ? item : { ...item, recording: { ...item.recording, audioUrl: null } }
+      );
+      localStorage.setItem(CUSTOM_RECORDINGS_STORAGE_KEY, JSON.stringify(stripped));
+    } catch {}
+  }
+}
+
 export function ZekraProvider({ children }) {
   const [darkMode, setDarkMode] = useState(() => {
     try {
@@ -103,22 +199,42 @@ export function ZekraProvider({ children }) {
 
   const toggleDarkMode = () => setDarkMode((d) => !d);
   const toggleLang = () => setLang((l) => (l === 'ar' ? 'en' : 'ar'));
-  const [patients, setPatients] = useState(() => {
-    const basePatients = PATIENTS.map((p, idx) => ({
-      ...p,
-      doctorId: idx < 4 ? 'dr-sara' : idx === 4 ? 'dr-tarek' : idx === 5 ? 'dr-layla' : 'dr-karim',
-    }));
-    const savedNotes = loadStoredJson(RECORDING_NOTES_STORAGE_KEY, {});
-    return applyRecordingNotesMap(basePatients, savedNotes);
+  const [patients, setPatients] = useState(buildInitialPatients);
+  const [customRecordings, setCustomRecordings] = useState(() => {
+    const raw = loadStoredJson(CUSTOM_RECORDINGS_STORAGE_KEY, []);
+    return Array.isArray(raw) ? raw : [];
   });
   const [doctors, setDoctors] = useState(DOCTORS);
   const [resolvedAlerts, setResolvedAlerts] = useState({});
   const [escalatedAlerts, setEscalatedAlerts] = useState({});
-  const [familyMessages, setFamilyMessages] = useState(INITIAL_FAMILY_MESSAGES);
+  const [familyMessages, setFamilyMessages] = useState(() => {
+    const raw = loadStoredJson(FAMILY_MESSAGES_STORAGE_KEY, INITIAL_ALL_FAMILY_MESSAGES);
+    return Array.isArray(raw) && raw.length > 0 ? raw : INITIAL_ALL_FAMILY_MESSAGES;
+  });
+  const [familyMembers, setFamilyMembers] = useState(() => {
+    const raw = loadStoredJson(FAMILY_MEMBERS_STORAGE_KEY, INITIAL_FAMILY_MEMBERS);
+    return Array.isArray(raw) && raw.length > 0 ? raw : INITIAL_FAMILY_MEMBERS;
+  });
   const [sharedReports, setSharedReports] = useState(() =>
     loadStoredJson(SHARED_REPORTS_STORAGE_KEY, INITIAL_SHARED_REPORTS)
   );
-  const [familyNotifyTwoDays, setFamilyNotifyTwoDays] = useState(true);
+  const [familyNotifyTwoDays, setFamilyNotifyTwoDaysState] = useState(() => {
+    try {
+      const raw = localStorage.getItem(FAMILY_NOTIFY_STORAGE_KEY);
+      return raw === null ? true : raw === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const setFamilyNotifyTwoDays = (nextVal) => {
+    setFamilyNotifyTwoDaysState((prev) => {
+      const resolved = typeof nextVal === 'function' ? nextVal(prev) : Boolean(nextVal);
+      try {
+        localStorage.setItem(FAMILY_NOTIFY_STORAGE_KEY, String(resolved));
+      } catch {}
+      return resolved;
+    });
+  };
   const [patientReminderTime, setPatientReminderTime] = useState('10:00 ص');
   const [patientFontLarge, setPatientFontLarge] = useState(false);
 
@@ -137,6 +253,30 @@ export function ZekraProvider({ children }) {
             setPatients((prev) => applyRecordingNotesMap(prev, notesMap));
           }
         } catch {}
+      }
+      if (e.key === CUSTOM_RECORDINGS_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            setCustomRecordings(parsed);
+            setPatients(buildInitialPatients());
+          }
+        } catch {}
+      }
+      if (e.key === FAMILY_MESSAGES_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setFamilyMessages(parsed);
+        } catch {}
+      }
+      if (e.key === FAMILY_MEMBERS_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setFamilyMembers(parsed);
+        } catch {}
+      }
+      if (e.key === FAMILY_NOTIFY_STORAGE_KEY && e.newValue !== null) {
+        setFamilyNotifyTwoDaysState(e.newValue === 'true');
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -172,45 +312,129 @@ export function ZekraProvider({ children }) {
     } catch {}
   };
 
-  const addPatientRecording = ({ prompt, durationSec, transcriptText, audioUrl }) => {
-    const mins = Math.floor(durationSec / 60);
-    const secs = durationSec % 60;
-    const formattedDuration = `${mins}:${String(secs).padStart(2, '0')} د`;
+  const addPatientRecording = ({
+    patientId = 'mahmoud',
+    prompt,
+    durationSec,
+    transcriptText,
+    audioUrl = null,
+    waveformBars = null,
+    micMode = 'live',
+    speechLang = 'ar-EG',
+    confidencePct = null,
+    pauseEvents = [],
+  }) => {
+    const safeSec = Math.max(1, Math.round(Number(durationSec) || 1));
+    const formattedClock = formatAudioTime(safeSec);
+    const cleanText = String(transcriptText || '').trim();
+    const fallbackTextAr =
+      micMode === 'fallback'
+        ? '«النهارده صحيت بدري وفطرت مع العيلة، وبعدين قعدت أسمع الراديو شوية في البلكونة. الجو جميل الحمد لله.»'
+        : '';
+    const fallbackTextEn =
+      micMode === 'fallback'
+        ? '"I woke up early, had breakfast with the family, and listened to the radio on the balcony."'
+        : '';
+
+    const textForAr = cleanText || fallbackTextAr;
+    const textForEn = cleanText || fallbackTextEn;
+
+    const detailsAr = analyzeSpeechDetails({
+      transcript: textForAr,
+      durationSec: safeSec,
+      pauseEvents,
+      confidencePct,
+      speechLang,
+      prompt,
+      isAr: true,
+    });
+    const detailsEn = analyzeSpeechDetails({
+      transcript: textForEn,
+      durationSec: safeSec,
+      pauseEvents,
+      confidencePct,
+      speechLang,
+      prompt,
+      isAr: false,
+    });
+
+    const now = new Date();
+    const timeAr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    const timeEn = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
     const newRec = {
       id: `rec-live-${Date.now()}`,
-      title: 'الآن · تسجيل جديد',
-      duration: formattedDuration,
-      durationSec,
-      audioUrl: audioUrl || null,
-      prompt,
-      notable: false,
-      segments: [
-        {
-          text:
-            transcriptText ||
-            '«النهارده صحيت بدري وفطرت مع العيلة، وبعدين قعدت أسمع الراديو شوية في البلكونة. الجو جميل الحمد لله.»',
-        },
-      ],
-      tags: [
-        { label: 'طلاقة طبيعية', tone: 'ok' },
-        { label: 'ترابط القصة جيد', tone: 'ok' },
-      ],
+      isCustom: true,
+      isRealAudio: Boolean(audioUrl),
+      title: `اليوم · ${timeAr}`,
+      titleEn: `Today · ${timeEn}`,
+      duration: `${formattedClock} د`,
+      durationEn: `${formattedClock} min`,
+      durationSec: safeSec,
+      audioUrl,
+      waveformBars: Array.isArray(waveformBars) && waveformBars.length > 0 ? waveformBars : null,
+      micMode,
+      speechLang,
+      confidencePct: detailsAr.confidencePct || confidencePct,
+      pauseEvents,
+      wordCount: detailsAr.wordCount,
+      wpm: detailsAr.wpm,
+      fluencyScore: detailsAr.fluencyScore,
+      prompt: prompt || 'حديث حر',
+      promptEn: prompt || 'Free check-in',
+      notable: detailsAr.notable,
+      segments:
+        detailsAr.annotatedSegments.length > 0
+          ? detailsAr.annotatedSegments
+          : [{ text: textForAr || '«تسجيل صوتي مباشر عبر الميكروفون — تم حفظ المقطع الصوتي بنجاح.»' }],
+      segmentsEn:
+        detailsEn.annotatedSegments.length > 0
+          ? detailsEn.annotatedSegments
+          : [{ text: textForEn || '"Direct voice recording via microphone — audio clip saved successfully."' }],
+      tags: detailsAr.tags,
+      tagsEn: detailsEn.tags,
       note: '',
     };
 
     setPatients((prev) =>
       prev.map((p) =>
-        p.id === 'mahmoud'
+        p.id === patientId
           ? {
               ...p,
               lastRecording: 'الآن',
               lastRecordingHours: 0,
               streakDays: p.streakDays + 1,
-              recordings: [newRec, ...p.recordings],
+              recordings: [newRec, ...(p.recordings || [])],
             }
           : p
       )
     );
+
+    setCustomRecordings((prev) => {
+      const updated = [{ patientId, recording: newRec }, ...prev];
+      persistCustomRecordings(updated);
+      return updated;
+    });
+
+    return newRec;
+  };
+
+  const deletePatientRecording = (patientId, recordingId) => {
+    setPatients((prev) =>
+      prev.map((p) =>
+        p.id === patientId
+          ? {
+              ...p,
+              recordings: (p.recordings || []).filter((r) => r.id !== recordingId),
+            }
+          : p
+      )
+    );
+    setCustomRecordings((prev) => {
+      const updated = prev.filter((item) => item?.recording?.id !== recordingId);
+      persistCustomRecordings(updated);
+      return updated;
+    });
   };
 
   const updateRecordingNote = (patientId, recordingId, note) => {
@@ -316,18 +540,126 @@ export function ZekraProvider({ children }) {
     setEscalatedAlerts((prev) => ({ ...prev, [patientId]: true }));
   };
 
-  const sendFamilyMessage = (text, sender = 'family') => {
-    if (!text.trim()) return;
-    setFamilyMessages((prev) => [
-      ...prev,
-      {
-        id: `msg-${Date.now()}`,
-        sender,
-        author: sender === 'doctor' ? 'د. سارة الشريف' : 'منى (المرافق)',
-        time: 'الآن',
-        text: text.trim(),
-      },
-    ]);
+  const sendFamilyMessage = (
+    text,
+    sender = 'family',
+    patientId = 'mahmoud',
+    customAuthor = null
+  ) => {
+    const clean = String(text || '').trim();
+    if (!clean) return null;
+
+    const rawPatient = patients.find((p) => p.id === patientId) || patients[0];
+    const enPatient = localizePatient(rawPatient, false);
+    const rawDoc = doctors.find((d) => d.id === rawPatient?.doctorId) || doctors[0];
+    const enDoc = localizeDoctor(rawDoc, false);
+
+    const now = new Date();
+    const timeAr = `اليوم · ${now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
+    const timeEn = `Today · ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+
+    const defaultFamilyAuthorAr = rawPatient?.companion || 'منى (المرافق)';
+    const defaultFamilyAuthorEn = enPatient?.companion || 'Mona (Caregiver)';
+
+    const msg = {
+      id: `msg-${Date.now()}`,
+      patientId,
+      sender,
+      author:
+        sender === 'doctor'
+          ? rawDoc?.name || 'د. سارة الشريف'
+          : customAuthor?.trim() || defaultFamilyAuthorAr,
+      authorEn:
+        sender === 'doctor'
+          ? enDoc?.name || 'Dr. Sara El-Sherif'
+          : customAuthor?.trim() || defaultFamilyAuthorEn,
+      time: timeAr,
+      timeEn: timeEn,
+      text: clean,
+      readByDoctor: sender === 'doctor',
+      readByFamily: sender === 'family',
+    };
+
+    setFamilyMessages((prev) => {
+      const updated = [...prev, msg];
+      try {
+        localStorage.setItem(FAMILY_MESSAGES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    return msg;
+  };
+
+  const markFamilyMessagesRead = (readerRole, patientId = null) => {
+    setFamilyMessages((prev) => {
+      let changed = false;
+      const updated = prev.map((m) => {
+        const msgPatient = m.patientId || 'mahmoud';
+        if (patientId && msgPatient !== patientId) return m;
+        if (readerRole === 'doctor' && m.sender === 'family' && !m.readByDoctor) {
+          changed = true;
+          return { ...m, readByDoctor: true };
+        }
+        if (readerRole === 'family' && m.sender === 'doctor' && !m.readByFamily) {
+          changed = true;
+          return { ...m, readByFamily: true };
+        }
+        return m;
+      });
+      if (!changed) return prev;
+      try {
+        localStorage.setItem(FAMILY_MESSAGES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const addFamilyMember = ({ patientId = 'mahmoud', name, relation, phone, receiveAlerts = true }) => {
+    const cleanName = String(name || '').trim();
+    if (!cleanName) return null;
+    const newMember = {
+      id: `fam-${Date.now()}`,
+      patientId,
+      name: cleanName,
+      nameEn: cleanName,
+      relation: String(relation || '').trim() || 'عضو بالعائلة',
+      relationEn: String(relation || '').trim() || 'Family Member',
+      initial: cleanName.charAt(0),
+      initialEn: cleanName.charAt(0).toUpperCase(),
+      phone: String(phone || '').trim() || '0100-000-0000',
+      receiveAlerts: Boolean(receiveAlerts),
+      primary: false,
+    };
+    setFamilyMembers((prev) => {
+      const updated = [...prev, newMember];
+      try {
+        localStorage.setItem(FAMILY_MEMBERS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+    return newMember;
+  };
+
+  const removeFamilyMember = (memberId) => {
+    setFamilyMembers((prev) => {
+      const updated = prev.filter((m) => m.id !== memberId || m.primary);
+      try {
+        localStorage.setItem(FAMILY_MEMBERS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  };
+
+  const toggleFamilyMemberAlerts = (memberId) => {
+    setFamilyMembers((prev) => {
+      const updated = prev.map((m) =>
+        m.id === memberId ? { ...m, receiveAlerts: !m.receiveAlerts } : m
+      );
+      try {
+        localStorage.setItem(FAMILY_MEMBERS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
   };
 
   const sendReportToPatient = ({ patientId, reportType = 'periodic', doctorNote = '' }) => {
@@ -406,12 +738,26 @@ export function ZekraProvider({ children }) {
       patients.map((p) => {
         const lp = localizePatient(p, isAr);
         if (isAr) return lp;
+        const rawById = Object.fromEntries((p.recordings || []).map((r) => [r.id, r]));
         return {
           ...lp,
-          recordings: (lp.recordings || []).map((r) => ({
-            ...r,
-            note: r.note === INITIAL_REC_NOTE_AR ? INITIAL_REC_NOTE_EN : r.note,
-          })),
+          recordings: (lp.recordings || []).map((r) => {
+            const rawRec = rawById[r.id];
+            if (rawRec?.isCustom) {
+              return {
+                ...rawRec,
+                title: rawRec.titleEn || rawRec.title,
+                duration: rawRec.durationEn || rawRec.duration,
+                prompt: rawRec.promptEn || rawRec.prompt,
+                segments: rawRec.segmentsEn || rawRec.segments,
+                tags: rawRec.tagsEn || rawRec.tags,
+              };
+            }
+            return {
+              ...r,
+              note: r.note === INITIAL_REC_NOTE_AR ? INITIAL_REC_NOTE_EN : r.note,
+            };
+          }),
         };
       }),
     [patients, isAr]
@@ -446,22 +792,62 @@ export function ZekraProvider({ children }) {
     (p) => (p.status === 'notable' || p.status === 'missed') && !resolvedAlerts[p.id]
   );
 
-  const localizedFamilyMessages = useMemo(
+  const allFamilyMessages = useMemo(
     () =>
-      isAr
-        ? familyMessages
-        : familyMessages.map((m) => ({
-            ...m,
-            author: m.sender === 'doctor' ? 'Dr. Sara El-Sherif' : 'Mona (Caregiver)',
-            time: m.time.replace('أمس', 'Yesterday').replace('الآن', 'Just now').replace('م', 'PM').replace('ص', 'AM'),
-            text:
-              m.id === 'msg-1'
-                ? 'Hello Mona. I reviewed Mahmoud’s recordings this week — overall status is stable with minor word-finding hesitations. Let’s keep the daily schedule.'
-                : m.id === 'msg-2'
-                ? 'Thank you Dr. Sara. I noticed he occasionally forgets kitchen tool names, though he really enjoys the morning voice prompt.'
-                : m.text,
-          })),
+      familyMessages.map((m) => {
+        if (isAr) return { ...m, patientId: m.patientId || 'mahmoud' };
+        const fallbackTime = String(m.time || '')
+          .replace('أمس', 'Yesterday')
+          .replace('اليوم', 'Today')
+          .replace('الآن', 'Just now')
+          .replace('م', 'PM')
+          .replace('ص', 'AM');
+        return {
+          ...m,
+          patientId: m.patientId || 'mahmoud',
+          author:
+            m.authorEn ||
+            (m.sender === 'doctor' ? 'Dr. Sara El-Sherif' : 'Mona (Caregiver)'),
+          time: m.timeEn || fallbackTime,
+          text:
+            m.id === 'msg-1'
+              ? 'Hello Mona. I reviewed Mahmoud’s recordings this week — overall status is stable with minor word-finding hesitations. Let’s keep the daily schedule.'
+              : m.id === 'msg-2'
+              ? 'Thank you Dr. Sara. I noticed he occasionally forgets kitchen tool names, though he really enjoys the morning voice prompt.'
+              : m.textEn || m.text,
+        };
+      }),
     [familyMessages, isAr]
+  );
+
+  const localizedFamilyMessages = useMemo(
+    () => allFamilyMessages.filter((m) => (m.patientId || 'mahmoud') === 'mahmoud'),
+    [allFamilyMessages]
+  );
+
+  const localizedFamilyMembers = useMemo(
+    () =>
+      familyMembers.map((mem) =>
+        isAr
+          ? mem
+          : {
+              ...mem,
+              name: mem.nameEn || mem.name,
+              relation: mem.relationEn || mem.relation,
+              initial: mem.initialEn || mem.initial,
+            }
+      ),
+    [familyMembers, isAr]
+  );
+
+  const unreadFamilyForDoctorCount = useMemo(
+    () => allFamilyMessages.filter((m) => m.sender === 'family' && !m.readByDoctor).length,
+    [allFamilyMessages]
+  );
+
+  const unreadFamilyForPatientCount = useMemo(
+    () => localizedFamilyMessages.filter((m) => m.sender === 'doctor' && !m.readByFamily).length,
+    [localizedFamilyMessages]
   );
 
   return (
@@ -487,13 +873,22 @@ export function ZekraProvider({ children }) {
         escalatedAlerts,
         escalateAlert,
         addPatientRecording,
+        deletePatientRecording,
         updateRecordingNote,
         invitePatient,
         sharedReports: localizedSharedReports,
         sendReportToPatient,
         markReportRead,
         familyMessages: localizedFamilyMessages,
+        allFamilyMessages,
         sendFamilyMessage,
+        markFamilyMessagesRead,
+        unreadFamilyForDoctorCount,
+        unreadFamilyForPatientCount,
+        familyMembers: localizedFamilyMembers,
+        addFamilyMember,
+        removeFamilyMember,
+        toggleFamilyMemberAlerts,
         familyNotifyTwoDays,
         setFamilyNotifyTwoDays,
         patientReminderTime,

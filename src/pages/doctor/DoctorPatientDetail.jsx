@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -12,8 +12,13 @@ import {
   X,
   Printer,
   Send,
+  Download,
+  MessageSquare,
 } from 'lucide-react';
 import { StatusPill, AnimatedWaveform } from '../../components/Brand';
+import DoctorFamilyThread from '../../components/DoctorFamilyThread';
+import TranscriptBreakdownCard from '../../components/TranscriptBreakdownCard';
+import { formatAudioTime } from '../../hooks/useVoiceRecorder';
 import { useZekra } from '../../context/ZekraContext';
 
 function buildPath(values, width = 760) {
@@ -26,13 +31,17 @@ function buildPath(values, width = 760) {
 
 export default function DoctorPatientDetail() {
   const { id } = useParams();
-  const { patients, updateRecordingNote, sendReportToPatient, isAr } = useZekra();
+  const { patients, allFamilyMessages, updateRecordingNote, sendReportToPatient, isAr } = useZekra();
   const patient = patients.find((p) => p.id === id) || patients[0];
+  const familyUnreadCount = allFamilyMessages.filter(
+    (m) => (m.patientId || 'mahmoud') === patient.id && m.sender === 'family' && !m.readByDoctor
+  ).length;
 
   const [timeframe, setTimeframe] = useState('12w');
   const [selectedRecId, setSelectedRecId] = useState(patient.recordings[0]?.id || null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playSeconds, setPlaySeconds] = useState(26);
+  const [playSeconds, setPlaySeconds] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
   const [callModalOpen, setCallModalOpen] = useState(false);
@@ -40,6 +49,7 @@ export default function DoctorPatientDetail() {
   const [reportNoteDraft, setReportNoteDraft] = useState('');
   const [reportSent, setReportSent] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState(null);
+  const audioRef = useRef(null);
 
   const selectedRec =
     patient.recordings.find((r) => r.id === selectedRecId) || patient.recordings[0];
@@ -57,32 +67,60 @@ export default function DoctorPatientDetail() {
     setNoteSaved(false);
     setPlaySeconds(0);
     setIsPlaying(false);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
   }, [selectedRec?.id]);
 
   useEffect(() => {
-    if (!isPlaying || !selectedRec) return;
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
+
+  // Real audio vs historical sample timer sync
+  useEffect(() => {
+    if (!selectedRec) return;
+    if (selectedRec.audioUrl && audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.playbackRate = playbackRate;
+        audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+      }
+      return;
+    }
+
+    if (!isPlaying) return;
+    const stepMs = Math.round(1000 / playbackRate);
     const timer = setInterval(() => {
       setPlaySeconds((s) => {
-        if (s + 1 >= selectedRec.durationSec) {
+        if (s + 1 >= (selectedRec.durationSec || 15)) {
           setIsPlaying(false);
           return 0;
         }
         return s + 1;
       });
-    }, 1000);
+    }, stepMs);
     return () => clearInterval(timer);
-  }, [isPlaying, selectedRec]);
+  }, [isPlaying, selectedRec, playbackRate]);
+
+  const handleSeek = (ratio) => {
+    if (!selectedRec) return;
+    const nextSec = Math.max(0, Math.min(selectedRec.durationSec || 15, ratio * (selectedRec.durationSec || 15)));
+    setPlaySeconds(Math.round(nextSec));
+    if (selectedRec.audioUrl && audioRef.current) {
+      audioRef.current.currentTime = nextSec;
+    }
+  };
 
   const trend = patient.trends[timeframe] || patient.trends['12w'];
   const fluencyPath = buildPath(trend.fluency);
   const pausePath = buildPath(trend.pause);
   const wordPath = buildPath(trend.wordFinding);
 
-  const formatTime = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
+  const formatTime = formatAudioTime;
 
   const handleSaveNote = () => {
     if (!selectedRec) return;
@@ -154,6 +192,45 @@ export default function DoctorPatientDetail() {
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            onClick={() => document.getElementById('family-chat-section')?.scrollIntoView({ behavior: 'smooth' })}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              height: 46,
+              padding: '0 18px',
+              borderRadius: 999,
+              background: familyUnreadCount > 0 ? 'var(--primary-soft)' : 'var(--surface)',
+              border: familyUnreadCount > 0 ? '1px solid rgba(26,124,240,0.4)' : '1px solid var(--border)',
+              color: familyUnreadCount > 0 ? '#1A7CF0' : 'var(--ink)',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            <MessageSquare size={16} color="#1A7CF0" />
+            <span>{isAr ? 'مراسلة العائلة' : 'Message Family'}</span>
+            {familyUnreadCount > 0 && (
+              <span
+                style={{
+                  minWidth: 20,
+                  height: 20,
+                  padding: '0 6px',
+                  borderRadius: 999,
+                  background: '#1A7CF0',
+                  color: '#FFFFFF',
+                  fontSize: 11,
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {familyUnreadCount}
+              </span>
+            )}
+          </button>
           <button
             onClick={() => setCallModalOpen(true)}
             style={{
@@ -578,21 +655,69 @@ export default function DoctorPatientDetail() {
                 alignItems: 'center',
               }}
             >
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
-                {selectedRec.title} · «{selectedRec.prompt}»
-              </h2>
-              <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تفريغ تلقائي' : 'Auto Transcript'}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+                  {selectedRec.title} · «{selectedRec.prompt}»
+                </h2>
+                {selectedRec.audioUrl && (
+                  <span
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      background: 'var(--ok-bg)',
+                      color: 'var(--ok-ink)',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {isAr ? 'تسجيل صوتي فعلي' : 'Live Recorded Audio'}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {selectedRec.audioUrl && (
+                  <a
+                    href={selectedRec.audioUrl}
+                    download={`voxmind-${selectedRec.id}.webm`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      color: '#1A7CF0',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Download size={14} />
+                    {isAr ? 'تنزيل الصوت' : 'Download'}
+                  </a>
+                )}
+                <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تفريغ تلقائي' : 'Auto Transcript'}</span>
+              </div>
             </div>
+
+            <audio
+              ref={audioRef}
+              src={selectedRec.audioUrl || undefined}
+              onTimeUpdate={(e) => {
+                setPlaySeconds(Math.floor(e.currentTarget.currentTime || 0));
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setPlaySeconds(0);
+              }}
+            />
 
             {/* Interactive Audio Player */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 14,
+                gap: 12,
                 background: 'var(--bg-dash)',
                 borderRadius: 999,
-                padding: '8px 16px 8px 8px',
+                padding: '8px 14px 8px 8px',
               }}
             >
               <button
@@ -616,40 +741,44 @@ export default function DoctorPatientDetail() {
               </button>
 
               <AnimatedWaveform
+                bars={selectedRec.waveformBars || undefined}
                 playing={isPlaying}
-                progress={playSeconds / Math.max(1, selectedRec.durationSec)}
-                onSeek={(ratio) =>
-                  setPlaySeconds(Math.round(ratio * selectedRec.durationSec))
-                }
+                progress={playSeconds / Math.max(1, selectedRec.durationSec || 15)}
+                onSeek={handleSeek}
               />
 
-              <span style={{ fontSize: 13, color: 'var(--ink-muted)', flexShrink: 0 }}>
-                {formatTime(playSeconds)} / {formatTime(selectedRec.durationSec)}
+              <span style={{ fontSize: 13, color: 'var(--ink-muted)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                {formatTime(playSeconds)} / {formatTime(selectedRec.durationSec || 15)}
               </span>
+
+              <button
+                type="button"
+                onClick={() => setPlaybackRate((r) => (r === 1 ? 1.25 : 1))}
+                style={{
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  color: 'var(--ink)',
+                  borderRadius: 999,
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {playbackRate}x
+              </button>
             </div>
 
-            {/* Transcript */}
-            <p style={{ margin: 0, fontSize: 17, lineHeight: 2.1, color: 'var(--ink)' }}>
-              {selectedRec.segments.map((seg, idx) =>
-                seg.highlight ? (
-                  <span
-                    key={idx}
-                    title={seg.highlight}
-                    style={{
-                      background: 'var(--warn-bg)',
-                      color: 'var(--warn-ink)',
-                      borderRadius: 6,
-                      padding: '1px 6px',
-                      marginInline: 2,
-                    }}
-                  >
-                    {seg.text}
-                  </span>
-                ) : (
-                  <span key={idx}>{seg.text}</span>
-                )
-              )}
-            </p>
+            {/* Enhanced Speech-to-Text & Clinical Breakdown */}
+            <TranscriptBreakdownCard
+              segments={selectedRec.segments}
+              durationSec={selectedRec.durationSec || 15}
+              pauseEvents={selectedRec.pauseEvents || []}
+              confidencePct={selectedRec.confidencePct || null}
+              speechLang={selectedRec.speechLang || (isAr ? 'ar-EG' : 'en-US')}
+              prompt={selectedRec.prompt}
+            />
 
             {/* Tags */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
@@ -712,6 +841,11 @@ export default function DoctorPatientDetail() {
             </div>
           </section>
         )}
+      </div>
+
+      {/* Direct Family & Caregiver Communication Thread */}
+      <div id="family-chat-section">
+        <DoctorFamilyThread patient={patient} />
       </div>
 
       {/* Call Companion Modal */}

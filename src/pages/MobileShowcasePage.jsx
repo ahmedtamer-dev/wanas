@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { ZekraLogo, AnimatedWaveform, LangToggle, ThemeIcon } from '../components/Brand';
 import { DAILY_PROMPTS } from '../data/mockData';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useZekra } from '../context/ZekraContext';
 
 export default function MobileShowcasePage() {
@@ -44,144 +45,52 @@ export default function MobileShowcasePage() {
   const [screen, setScreen] = useState('home');
   const [bottomTab, setBottomTab] = useState('home'); // 'home' | 'recordings' | 'family'
   const [promptIdx, setPromptIdx] = useState(0);
-  const [seconds, setSeconds] = useState(0);
-  const [micStatus, setMicStatus] = useState('idle'); // 'idle' | 'live' | 'fallback'
-  const [bars, setBars] = useState(Array(28).fill(14));
-  const [liveVolume, setLiveVolume] = useState(0);
-  const [lastAudioUrl, setLastAudioUrl] = useState(null);
   const [playingRecId, setPlayingRecId] = useState(null);
   const [callingPerson, setCallingPerson] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const streamRef = useRef(null);
-  const audioCtxRef = useRef(null);
-  const rafRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const chunksRef = useRef([]);
   const audioElRef = useRef(null);
+
+  const {
+    status: recStatus,
+    micMode: micStatus,
+    formattedTimer,
+    bars,
+    liveVolume,
+    combinedTranscript,
+    startRecording: startHookRecording,
+    pauseRecording,
+    resumeRecording,
+    stopRecording,
+    cancelRecording: cancelHookRecording,
+  } = useVoiceRecorder({ isAr });
 
   const currentPrompt = DAILY_PROMPTS[promptIdx];
 
-  const stopMicResources = () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch { }
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      try {
-        audioCtxRef.current.close();
-      } catch { }
-      audioCtxRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => stopMicResources();
-  }, []);
-
-  useEffect(() => {
-    if (screen !== 'recording') return;
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [screen]);
-
   const startRecording = async () => {
-    setSeconds(0);
     setScreen('recording');
-    chunksRef.current = [];
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      setMicStatus('live');
-
-      // Setup MediaRecorder to save actual audio
-      try {
-        const mr = new MediaRecorder(stream);
-        mediaRecorderRef.current = mr;
-        mr.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
-        };
-        mr.onstop = () => {
-          if (chunksRef.current.length > 0) {
-            const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-            const url = URL.createObjectURL(blob);
-            setLastAudioUrl(url);
-          }
-        };
-        mr.start();
-      } catch { }
-
-      // Setup Web Audio API Analyser for real-time bars
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        const nextBars = [];
-        for (let i = 0; i < 28; i++) {
-          const val = data[i % data.length] || 0;
-          sum += val;
-          nextBars.push(Math.max(10, Math.min(108, Math.round((val / 255) * 105) + 8)));
-        }
-        setBars(nextBars);
-        setLiveVolume(Math.min(100, Math.round((sum / (28 * 140)) * 100)));
-        rafRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch {
-      // Graceful fallback if mic blocked or unavailable
-      setMicStatus('fallback');
-      const tickFallback = () => {
-        const nextBars = Array.from({ length: 28 }, (_, i) =>
-          Math.round(22 + Math.abs(Math.sin(Date.now() / 190 + i * 0.6)) * 68)
-        );
-        setBars(nextBars);
-        setLiveVolume(Math.round(35 + Math.abs(Math.sin(Date.now() / 300)) * 45));
-        rafRef.current = requestAnimationFrame(tickFallback);
-      };
-      tickFallback();
-    }
+    await startHookRecording({ fallbackOnError: true });
   };
 
-  const finishRecording = () => {
-    const finalDuration = Math.max(4, seconds);
-    stopMicResources();
-
-    setTimeout(() => {
-      addPatientRecording({
-        prompt: currentPrompt,
-        durationSec: finalDuration,
-        audioUrl: lastAudioUrl,
-        transcriptText:
-          micStatus === 'live'
-            ? (isAr ? '«تسجيل صوتي مباشر عبر المايكروفون — تم التحليل الصوتي واللغوي بنجاح.»' : '"Live voice recording via microphone — acoustic and linguistic analysis completed."')
-            : (isAr ? '«النهارده صحيت بدري وفطرت مع العيلة، وبعدين قعدت أسمع الراديو شوية في البلكونة.»' : '"I woke up early, had breakfast with the family, and listened to the radio on the balcony."'),
-      });
-      setMicStatus('idle');
-      setLiveVolume(0);
-      setScreen('sent');
-    }, 150);
+  const finishRecording = async () => {
+    const clip = await stopRecording();
+    addPatientRecording({
+      patientId: mahmoud.id,
+      prompt: currentPrompt,
+      durationSec: Math.max(4, clip?.durationSec || 4),
+      audioUrl: clip?.audioUrl || null,
+      waveformBars: clip?.waveformBars || null,
+      micMode: clip?.micMode || micStatus,
+      speechLang: clip?.speechLang || (isAr ? 'ar-EG' : 'en-US'),
+      confidencePct: clip?.confidencePct ?? null,
+      pauseEvents: clip?.pauseEvents || [],
+      transcriptText: clip?.transcript || undefined,
+    });
+    setScreen('sent');
   };
 
   const cancelRecording = () => {
-    stopMicResources();
-    setMicStatus('idle');
-    setLiveVolume(0);
+    cancelHookRecording();
     setScreen('home');
   };
 
@@ -192,15 +101,17 @@ export default function MobileShowcasePage() {
       return;
     }
     setPlayingRecId(rec.id);
-    if (rec.audioUrl && audioElRef.current) {
-      audioElRef.current.src = rec.audioUrl;
-      audioElRef.current.play().catch(() => { });
+    if (audioElRef.current) {
+      if (rec.audioUrl) {
+        audioElRef.current.src = rec.audioUrl;
+        audioElRef.current.currentTime = 0;
+        audioElRef.current.play().catch(() => {});
+      } else {
+        audioElRef.current.pause();
+        audioElRef.current.removeAttribute('src');
+      }
     }
   };
-
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  const formattedTimer = `${mins}:${String(secs).padStart(2, '0')}`;
 
   return (
     <div
@@ -735,27 +646,69 @@ export default function MobileShowcasePage() {
                       fontWeight: 700,
                     }}
                   >
-                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#FFB4A8' }} />
-                    {isAr ? (micStatus === 'live' ? 'المايك شغّال' : 'بسجّل') : (micStatus === 'live' ? 'Mic Live' : 'Recording')}
+                    <span
+                      style={{
+                        width: 9,
+                        height: 9,
+                        borderRadius: '50%',
+                        background: recStatus === 'paused' ? '#FBBF24' : '#FFB4A8',
+                      }}
+                    />
+                    {recStatus === 'paused'
+                      ? isAr
+                        ? 'متوقف مؤقتاً'
+                        : 'Paused'
+                      : isAr
+                      ? micStatus === 'live'
+                        ? 'المايك شغّال'
+                        : 'بسجّل'
+                      : micStatus === 'live'
+                      ? 'Mic Live'
+                      : 'Recording'}
                   </span>
-                  <span style={{ width: 44 }} />
+                  <button
+                    onClick={recStatus === 'paused' ? resumeRecording : pauseRecording}
+                    aria-label={recStatus === 'paused' ? 'Resume' : 'Pause'}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '50%',
+                      border: 'none',
+                      background: 'rgba(255,255,255,0.18)',
+                      color: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {recStatus === 'paused' ? <Play size={18} /> : <Pause size={18} />}
+                  </button>
                 </div>
 
-                <p style={{ margin: '30px 0 0', fontSize: 16, color: '#DCEAFD' }}>{isAr ? 'سؤال اليوم' : 'Today\'s Question'}</p>
-                <h3 style={{ margin: '6px 0 0', fontSize: 24, lineHeight: 1.45, fontWeight: 700 }}>
+                <p style={{ margin: '24px 0 0', fontSize: 16, color: '#DCEAFD' }}>{isAr ? 'سؤال اليوم' : 'Today\'s Question'}</p>
+                <h3 style={{ margin: '6px 0 0', fontSize: 22, lineHeight: 1.45, fontWeight: 700 }}>
                   {isAr ? currentPrompt : 'Tell us about a dish you love… and how it\'s made?'}
                 </h3>
 
-                <div style={{ marginTop: 34, fontSize: 60, fontWeight: 900, lineHeight: 1 }}>
+                <div style={{ marginTop: 24, fontSize: 56, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
                   {formattedTimer}
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: 18, color: '#DCEAFD' }}>{isAr ? 'بسمعك… خد راحتك' : 'Listening… take your time'}</p>
+                <p style={{ margin: '8px 0 0', fontSize: 17, color: '#DCEAFD' }}>
+                  {recStatus === 'paused'
+                    ? isAr
+                      ? 'التسجيل متوقف مؤقتاً'
+                      : 'Recording paused'
+                    : isAr
+                    ? 'بسمعك… خد راحتك'
+                    : 'Listening… take your time'}
+                </p>
 
                 {/* Real-time Mic Frequency Bars with expanding sonar rings */}
                 <div
                   style={{
-                    marginTop: 28,
-                    height: 120,
+                    marginTop: 18,
+                    height: 108,
                     position: 'relative',
                     display: 'flex',
                     alignItems: 'center',
@@ -764,27 +717,28 @@ export default function MobileShowcasePage() {
                     width: '100%',
                   }}
                 >
-                  {[0, 1].map((ring) => (
-                    <motion.span
-                      key={ring}
-                      aria-hidden="true"
-                      animate={{ scale: [0.8, 1.55], opacity: [0.35, 0] }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                        delay: ring * 0.9,
-                        ease: 'easeOut',
-                      }}
-                      style={{
-                        position: 'absolute',
-                        width: 120,
-                        height: 120,
-                        borderRadius: '50%',
-                        border: '2px solid rgba(255,255,255,0.45)',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  ))}
+                  {recStatus !== 'paused' &&
+                    [0, 1].map((ring) => (
+                      <motion.span
+                        key={ring}
+                        aria-hidden="true"
+                        animate={{ scale: [0.8, 1.55], opacity: [0.35, 0] }}
+                        transition={{
+                          duration: 2,
+                          repeat: Infinity,
+                          delay: ring * 0.9,
+                          ease: 'easeOut',
+                        }}
+                        style={{
+                          position: 'absolute',
+                          width: 112,
+                          height: 112,
+                          borderRadius: '50%',
+                          border: '2px solid rgba(255,255,255,0.45)',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    ))}
                   {bars.map((h, i) => (
                     <span
                       key={i}
@@ -792,7 +746,7 @@ export default function MobileShowcasePage() {
                         width: 5,
                         height: h,
                         borderRadius: 5,
-                        background: 'rgba(255,255,255,0.92)',
+                        background: recStatus === 'paused' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.92)',
                         transition: 'height 0.08s ease',
                         position: 'relative',
                         zIndex: 1,
@@ -801,13 +755,31 @@ export default function MobileShowcasePage() {
                   ))}
                 </div>
 
-                <div style={{ marginTop: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {combinedTranscript && (
+                  <div
+                    style={{
+                      width: '100%',
+                      background: 'rgba(255,255,255,0.14)',
+                      borderRadius: 14,
+                      padding: '8px 12px',
+                      fontSize: 13,
+                      lineHeight: 1.55,
+                      color: '#FFFFFF',
+                      maxHeight: 62,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {combinedTranscript}
+                  </div>
+                )}
+
+                <div style={{ marginTop: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     onClick={finishRecording}
                     style={{
                       width: '100%',
-                      minHeight: 66,
+                      minHeight: 64,
                       borderRadius: 999,
                       border: 'none',
                       background: '#FFFFFF',
@@ -816,7 +788,7 @@ export default function MobileShowcasePage() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 10,
-                      fontSize: 21,
+                      fontSize: 20,
                       fontWeight: 900,
                       cursor: 'pointer',
                       boxShadow: '0 0 0 8px rgba(255,255,255,0.16)',
@@ -826,12 +798,12 @@ export default function MobileShowcasePage() {
                     {isAr ? 'خلصت، ابعت' : 'Done, Send'}
                   </motion.button>
                   <button
-                    onClick={() => setSeconds(0)}
+                    onClick={startRecording}
                     style={{
                       border: 'none',
                       background: 'transparent',
                       color: '#FFFFFF',
-                      fontSize: 16,
+                      fontSize: 15,
                       cursor: 'pointer',
                       padding: 6,
                     }}

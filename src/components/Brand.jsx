@@ -302,8 +302,10 @@ export function AnimatedWaveform({
       onClick={(e) => {
         if (!onSeek) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        // RTL: right side is start (0), left side is end (1)
-        const ratio = Math.min(1, Math.max(0, (rect.right - e.clientX) / rect.width));
+        const isLtr = getComputedStyle(e.currentTarget).direction === 'ltr';
+        const ratio = isLtr
+          ? Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+          : Math.min(1, Math.max(0, (rect.right - e.clientX) / rect.width));
         onSeek(ratio);
       }}
       style={{

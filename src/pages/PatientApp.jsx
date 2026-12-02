@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -21,6 +21,7 @@ import {
 import AppSwitcherBar from '../components/AppSwitcherBar';
 import { AnimatedWaveform } from '../components/Brand';
 import { DAILY_PROMPTS } from '../data/mockData';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { useZekra } from '../context/ZekraContext';
 
 function MobileShell({ children, bg = '#FFFFFF' }) {
@@ -75,11 +76,32 @@ function PatientHome() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [callingPerson, setCallingPerson] = useState(null);
   const [playingRecId, setPlayingRecId] = useState(null);
+  const audioRef = useRef(null);
+
+  const togglePlayRec = (rec) => {
+    if (playingRecId === rec.id) {
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingRecId(null);
+      return;
+    }
+    setPlayingRecId(rec.id);
+    if (audioRef.current) {
+      if (rec.audioUrl) {
+        audioRef.current.src = rec.audioUrl;
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+      }
+    }
+  };
 
   const currentPrompt = DAILY_PROMPTS[promptIndex];
 
   return (
     <MobileShell bg="#FFFFFF">
+      <audio ref={audioRef} onEnded={() => setPlayingRecId(null)} />
       {/* Main scrollable content */}
       <div
         style={{
@@ -328,7 +350,7 @@ function PatientHome() {
                         <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{rec.prompt}</div>
                       </div>
                       <button
-                        onClick={() => setPlayingRecId(isPlaying ? null : rec.id)}
+                        onClick={() => togglePlayRec(rec)}
                         style={{
                           width: 44,
                           height: 44,
@@ -346,7 +368,7 @@ function PatientHome() {
                       </button>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <AnimatedWaveform playing={isPlaying} progress={isPlaying ? 0.6 : 0.25} height={24} />
+                      <AnimatedWaveform bars={rec.waveformBars || undefined} playing={isPlaying} progress={isPlaying ? 0.6 : 0.25} height={24} />
                       <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{rec.duration}</span>
                     </div>
                   </div>
@@ -645,24 +667,39 @@ function PatientHome() {
 function PatientRecording() {
   const navigate = useNavigate();
   const { addPatientRecording } = useZekra();
-  const [seconds, setSeconds] = useState(1);
-
-  useEffect(() => {
-    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  const formatted = `${mins}:${String(secs).padStart(2, '0')}`;
   const prompt = 'احكِ لنا عن أكلة بتحبها… وبتتعمل إزاي؟';
 
-  const handleFinish = () => {
+  const {
+    status,
+    micMode,
+    formattedTimer,
+    bars,
+    combinedTranscript,
+    startRecording,
+    pauseRecording,
+    resumeRecording,
+    stopRecording,
+    cancelRecording,
+  } = useVoiceRecorder({ isAr: true });
+
+  useEffect(() => {
+    startRecording({ fallbackOnError: true });
+    return () => cancelRecording();
+  }, [startRecording, cancelRecording]);
+
+  const handleFinish = async () => {
+    const clip = await stopRecording();
     addPatientRecording({
+      patientId: 'mahmoud',
       prompt,
-      durationSec: Math.max(12, seconds),
-      transcriptText:
-        '«النهارده عملنا ملوخية ورز بالشعرية، وقعدت مع الولاد في البلكونة بعد الضهر. الجو كان جميل والحمد لله.»',
+      durationSec: Math.max(4, clip?.durationSec || 4),
+      audioUrl: clip?.audioUrl || null,
+      waveformBars: clip?.waveformBars || null,
+      micMode: clip?.micMode || micMode,
+      speechLang: clip?.speechLang || 'ar-EG',
+      confidencePct: clip?.confidencePct ?? null,
+      pauseEvents: clip?.pauseEvents || [],
+      transcriptText: clip?.transcript || undefined,
     });
     navigate('/patient/sent');
   };
@@ -689,7 +726,10 @@ function PatientRecording() {
           }}
         >
           <button
-            onClick={() => navigate('/patient')}
+            onClick={() => {
+              cancelRecording();
+              navigate('/patient');
+            }}
             aria-label="رجوع"
             style={{
               width: 50,
@@ -719,36 +759,91 @@ function PatientRecording() {
             }}
           >
             <motion.span
-              animate={{ opacity: [1, 0.3, 1] }}
+              animate={status === 'recording' ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
               transition={{ duration: 1, repeat: Infinity }}
-              style={{ width: 10, height: 10, borderRadius: '50%', background: '#FFB4A8' }}
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: '50%',
+                background: status === 'paused' ? '#FBBF24' : '#FFB4A8',
+              }}
             />
-            بسجّل
+            {status === 'paused' ? 'متوقف مؤقتاً' : micMode === 'live' ? 'المايك شغّال' : 'بسجّل'}
           </span>
-          <span style={{ width: 50 }} />
+          <button
+            onClick={status === 'paused' ? resumeRecording : pauseRecording}
+            aria-label={status === 'paused' ? 'استئناف' : 'إيقاف مؤقت'}
+            style={{
+              width: 50,
+              height: 50,
+              borderRadius: '50%',
+              border: 'none',
+              background: 'rgba(255,255,255,0.18)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+            }}
+          >
+            {status === 'paused' ? <Play size={20} /> : <Pause size={20} />}
+          </button>
         </div>
 
-        <p style={{ margin: '36px 0 0', fontSize: 18, color: '#DCEAFD' }}>سؤال اليوم</p>
-        <h1 style={{ margin: '8px 0 0', fontSize: 27, lineHeight: 1.45, fontWeight: 700 }}>
+        <p style={{ margin: '28px 0 0', fontSize: 18, color: '#DCEAFD' }}>سؤال اليوم</p>
+        <h1 style={{ margin: '8px 0 0', fontSize: 25, lineHeight: 1.45, fontWeight: 700 }}>
           {prompt}
         </h1>
 
-        <div style={{ marginTop: 40, fontSize: 64, fontWeight: 900, letterSpacing: 2, lineHeight: 1 }}>
-          {formatted}
+        <div style={{ marginTop: 28, fontSize: 60, fontWeight: 900, letterSpacing: 2, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+          {formattedTimer}
         </div>
-        <p style={{ margin: '10px 0 0', fontSize: 19, color: '#DCEAFD' }}>بسمعك… خد راحتك</p>
+        <p style={{ margin: '10px 0 0', fontSize: 18, color: '#DCEAFD' }}>
+          {status === 'paused' ? 'تقدر تكمل وقت ما تحب' : 'بسمعك… خد راحتك'}
+        </p>
 
-        <div style={{ marginTop: 28, width: '100%', display: 'flex', justifyContent: 'center' }}>
-          <AnimatedWaveform
-            bars={[80, 95, 37, 34, 68, 106, 70, 27, 37, 57, 85, 58, 49, 52, 63, 38, 59, 66, 104, 57, 85, 31, 82, 63, 44, 58, 84, 50, 87, 101]}
-            playing={true}
-            progress={1}
-            activeColor="rgba(255,255,255,0.92)"
-            height={110}
-            barWidth={5}
-            gap={4}
-          />
+        <div
+          style={{
+            marginTop: 24,
+            height: 110,
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+          }}
+        >
+          {bars.map((h, i) => (
+            <span
+              key={i}
+              style={{
+                width: 5,
+                height: h,
+                borderRadius: 5,
+                background: status === 'paused' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.92)',
+                transition: 'height 0.08s ease',
+              }}
+            />
+          ))}
         </div>
+
+        {combinedTranscript && (
+          <div
+            style={{
+              marginTop: 12,
+              width: '100%',
+              background: 'rgba(255,255,255,0.14)',
+              borderRadius: 16,
+              padding: '10px 14px',
+              fontSize: 14,
+              lineHeight: 1.6,
+              maxHeight: 68,
+              overflow: 'hidden',
+            }}
+          >
+            {combinedTranscript}
+          </div>
+        )}
 
         <div
           style={{
@@ -784,7 +879,7 @@ function PatientRecording() {
             خلصت، ابعت
           </motion.button>
           <button
-            onClick={() => setSeconds(0)}
+            onClick={() => startRecording({ fallbackOnError: true })}
             style={{
               border: 'none',
               background: 'transparent',

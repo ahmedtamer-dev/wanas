@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutGrid,
   Mic,
+  Volume2,
   FileText,
   MessageSquare,
   Settings,
@@ -20,8 +21,15 @@ import {
   Clock,
   ArrowLeft,
   ArrowRight,
+  Download,
+  Trash2,
+  Users,
 } from 'lucide-react';
 import { ZekraLogo, AnimatedWaveform, StatusPill, LangToggle, ThemeIcon, DashboardShell } from '../../components/Brand';
+import VoiceRecorderStudio from '../../components/VoiceRecorderStudio';
+import FamilyCareHub from '../../components/FamilyCareHub';
+import TranscriptBreakdownCard from '../../components/TranscriptBreakdownCard';
+import { formatAudioTime } from '../../hooks/useVoiceRecorder';
 import { useZekra } from '../../context/ZekraContext';
 
 const WEEK_DAYS = [
@@ -38,10 +46,12 @@ export default function PatientDashboard() {
   const navigate = useNavigate();
   const {
     patients,
+    deletePatientRecording,
     sharedReports,
     markReportRead,
     familyMessages,
-    sendFamilyMessage,
+    unreadFamilyForPatientCount,
+    familyMembers,
     familyNotifyTwoDays,
     setFamilyNotifyTwoDays,
     patientReminderTime,
@@ -53,14 +63,17 @@ export default function PatientDashboard() {
   } = useZekra();
 
   const mahmoud = patients.find((p) => p.id === 'mahmoud') || patients[0];
+  const myRecordings = mahmoud.recordings.filter((r) => Boolean(r.isCustom || r.audioUrl));
   const patientReports = sharedReports.filter((r) => r.patientId === mahmoud.id);
   const unreadReportsCount = patientReports.filter((r) => !r.readByPatient).length;
 
-  const [tab, setTab] = useState('overview'); // 'overview' | 'recordings' | 'reports' | 'doctor' | 'settings'
+  const [tab, setTab] = useState('overview'); // 'overview' | 'record' | 'recordings' | 'reports' | 'family' | 'doctor' | 'settings'
   const [playingId, setPlayingId] = useState(null);
-  const [draftMsg, setDraftMsg] = useState('');
+  const [playSeconds, setPlaySeconds] = useState(0);
   const [savedToast, setSavedToast] = useState(false);
   const audioRef = useRef(null);
+
+  const activePlayingRec = myRecordings.find((r) => r.id === playingId) || null;
 
   useEffect(() => {
     if (tab !== 'reports') return;
@@ -72,34 +85,75 @@ export default function PatientDashboard() {
     return () => clearTimeout(timer);
   }, [tab, patientReports, markReportRead]);
 
+  // Simulated clock only for sample historical recordings without an audio file
+  useEffect(() => {
+    if (!activePlayingRec || activePlayingRec.audioUrl) return;
+    const timer = setInterval(() => {
+      setPlaySeconds((s) => {
+        if (s + 1 >= (activePlayingRec.durationSec || 15)) {
+          setPlayingId(null);
+          return 0;
+        }
+        return s + 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [activePlayingRec]);
+
+  // Reset audio if user switched away from recordings tab
+  useEffect(() => {
+    if (tab !== 'recordings' && playingId) {
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingId(null);
+      setPlaySeconds(0);
+    }
+  }, [tab, playingId]);
+
   const togglePlay = (rec) => {
     if (playingId === rec.id) {
       if (audioRef.current) audioRef.current.pause();
       setPlayingId(null);
       return;
     }
+    setPlaySeconds(0);
     setPlayingId(rec.id);
-    if (rec.audioUrl && audioRef.current) {
-      audioRef.current.src = rec.audioUrl;
-      audioRef.current.play().catch(() => {});
+    if (audioRef.current) {
+      if (rec.audioUrl) {
+        audioRef.current.src = rec.audioUrl;
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+      }
     }
   };
 
-  const handleSendMsg = (e) => {
-    e.preventDefault();
-    if (!draftMsg.trim()) return;
-    sendFamilyMessage(draftMsg, 'family');
-    setDraftMsg('');
+  const seekRecording = (rec, ratio) => {
+    const nextSec = Math.max(0, Math.min(rec.durationSec || 15, ratio * (rec.durationSec || 15)));
+    if (playingId === rec.id) {
+      setPlaySeconds(Math.round(nextSec));
+      if (rec.audioUrl && audioRef.current) {
+        audioRef.current.currentTime = nextSec;
+      }
+    }
   };
 
   const navItems = [
     { id: 'overview', label: isAr ? 'الرئيسية' : 'Overview', icon: <LayoutGrid size={20} /> },
-    { id: 'recordings', label: isAr ? 'تسجيلاتي' : 'Recordings', icon: <Mic size={20} /> },
+    { id: 'record', label: isAr ? 'سجّل صوتك' : 'Record Voice', icon: <Mic size={20} /> },
+    { id: 'recordings', label: isAr ? 'تسجيلاتي' : 'Recordings', icon: <Volume2 size={20} /> },
     {
       id: 'reports',
       label: isAr ? 'تقارير الطبيب' : 'Doctor Reports',
       icon: <FileText size={20} />,
       badge: unreadReportsCount,
+    },
+    {
+      id: 'family',
+      label: isAr ? 'قسم العائلة' : 'Family Hub',
+      icon: <Users size={20} />,
+      badge: unreadFamilyForPatientCount,
     },
     { id: 'doctor', label: isAr ? 'التواصل مع الطبيب' : 'Doctor Chat', icon: <MessageSquare size={20} /> },
     { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: <Settings size={20} /> },
@@ -284,7 +338,16 @@ export default function PatientDashboard() {
 
   return (
     <>
-      <audio ref={audioRef} onEnded={() => setPlayingId(null)} />
+      <audio
+        ref={audioRef}
+        onTimeUpdate={(e) => {
+          setPlaySeconds(Math.floor(e.currentTarget.currentTime || 0));
+        }}
+        onEnded={() => {
+          setPlayingId(null);
+          setPlaySeconds(0);
+        }}
+      />
       <DashboardShell
         dir={isAr ? 'rtl' : 'ltr'}
         activeKey={tab}
@@ -301,28 +364,36 @@ export default function PatientDashboard() {
               <div>
                 <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'أهلاً يا حاج محمود ومنى' : 'Welcome, Mahmoud & Mona'}</h1>
                 <span style={{ fontSize: 15, color: 'var(--ink-muted)' }}>
-                  {isAr ? `الطبيب المعالج: د. سارة الشريف · آخر تسجيل: ${mahmoud.lastRecording}` : `Doctor: Dr. Sara El-Sherif · Last recording: ${mahmoud.lastRecording}`}
+                  {isAr
+                    ? `الطبيب المعالج: د. سارة الشريف · ${
+                        myRecordings.length > 0 ? `آخر تسجيل: ${myRecordings[0].title}` : 'لم تُسجّل مقاطع صوتية بعد'
+                      }`
+                    : `Doctor: Dr. Sara El-Sherif · ${
+                        myRecordings.length > 0 ? `Last recording: ${myRecordings[0].title}` : 'No voice recordings yet'
+                      }`}
                 </span>
               </div>
-              <Link
-                to="/try"
+              <button
+                type="button"
+                onClick={() => setTab('record')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
                   padding: '12px 22px',
                   borderRadius: 999,
+                  border: 'none',
                   background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
                   color: '#FFFFFF',
-                  textDecoration: 'none',
                   fontSize: 15,
                   fontWeight: 700,
+                  cursor: 'pointer',
                   boxShadow: '0 10px 24px -8px rgba(26,124,240,0.6)',
                 }}
               >
                 <Mic size={17} />
                 {isAr ? 'سجّل صوتك اليوم' : 'Record Today\'s Voice'}
-              </Link>
+              </button>
             </div>
 
             {/* KPIs */}
@@ -357,8 +428,8 @@ export default function PatientDashboard() {
 
               <div style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 22, padding: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'إجمالي التسجيلات' : 'Total Recordings'}</span>
-                <span style={{ fontSize: 36, fontWeight: 900 }}>{mahmoud.recordings.length}</span>
-                <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تسجيل محفوظ' : 'Saved recordings'}</span>
+                <span style={{ fontSize: 36, fontWeight: 900 }}>{myRecordings.length}</span>
+                <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{isAr ? 'تسجيل مسجّل بالصوت' : 'Saved recordings'}</span>
               </div>
             </div>
 
@@ -526,21 +597,238 @@ export default function PatientDashboard() {
                 </div>
               </motion.div>
             )}
+
+            {/* Quick Family Hub Card */}
+            <div
+              style={{
+                background: 'var(--surface)',
+                border: unreadFamilyForPatientCount > 0 ? '1.5px solid rgba(26,124,240,0.55)' : '1px solid var(--border-soft)',
+                borderRadius: 24,
+                padding: 'clamp(16px, 3vw, 22px)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 14,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 280px', minWidth: 0 }}>
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 14,
+                    background: 'var(--primary-soft)',
+                    color: '#1A7CF0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Users size={21} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 16, fontWeight: 800 }}>
+                      {isAr ? 'بوابة العائلة وتواصل الطبيب' : 'Family Circle & Doctor Chat'}
+                    </span>
+                    <span
+                      style={{
+                        padding: '2px 10px',
+                        borderRadius: 999,
+                        background: 'var(--ok-bg)',
+                        color: 'var(--ok-ink)',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {isAr ? `${familyMembers.length} أفراد متصلين` : `${familyMembers.length} Connected`}
+                    </span>
+                    {unreadFamilyForPatientCount > 0 && (
+                      <span
+                        style={{
+                          padding: '2px 10px',
+                          borderRadius: 999,
+                          background: '#1A7CF0',
+                          color: '#FFFFFF',
+                          fontSize: 11,
+                          fontWeight: 800,
+                        }}
+                      >
+                        {isAr ? `${unreadFamilyForPatientCount} رد جديد من الطبيب` : `${unreadFamilyForPatientCount} New Reply`}
+                      </span>
+                    )}
+                  </div>
+                  <span style={{ fontSize: 13.5, color: 'var(--ink-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {familyMessages.length > 0
+                      ? `${familyMessages[familyMessages.length - 1].author}: ${familyMessages[familyMessages.length - 1].text}`
+                      : isAr
+                      ? 'أضف أفراد العائلة وتابعوا الملاحظات مباشرة مع د. سارة الشريف'
+                      : 'Manage family members and chat directly with Dr. Sara El-Sherif'}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setTab('family')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 18px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-soft)',
+                  color: '#1A7CF0',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>{isAr ? 'فتح قسم العائلة' : 'Open Family Hub'}</span>
+                {isAr ? <ArrowLeft size={14} /> : <ArrowRight size={14} />}
+              </button>
+            </div>
+          </>
+        )}
+
+        {tab === 'record' && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>
+                  {isAr ? 'استوديو التسجيل الصوتي اليومي' : 'Daily Voice Recording Studio'}
+                </h1>
+                <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+                  {isAr
+                    ? 'سجّل صوتك بالميكروفون مع التفريغ الفوري والمراجعة قبل الإرسال للطبيب'
+                    : 'Record with your microphone, see live speech-to-text, review playback, and share with your doctor'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('recordings')}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  color: 'var(--ink)',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {isAr ? `كل التسجيلات (${myRecordings.length})` : `All Recordings (${myRecordings.length})`}
+              </button>
+            </div>
+
+            <VoiceRecorderStudio onViewRecordings={() => setTab('recordings')} />
           </>
         )}
 
         {tab === 'recordings' && (
           <>
-            <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'تسجيلاتي' : 'My Recordings'} ({mahmoud.recordings.length})</h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'تسجيلاتي' : 'My Recordings'} ({myRecordings.length})</h1>
+              <button
+                type="button"
+                onClick={() => setTab('record')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 18px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                  color: '#FFFFFF',
+                  fontSize: 14,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 8px 20px -8px rgba(26,124,240,0.55)',
+                }}
+              >
+                <Mic size={16} />
+                {isAr ? 'تسجيل صوتي جديد' : 'New Recording'}
+              </button>
+            </div>
+
+            {myRecordings.length === 0 ? (
+              <div
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border-soft)',
+                  borderRadius: 24,
+                  padding: '44px 24px',
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 14,
+                }}
+              >
+                <div
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: '50%',
+                    background: 'var(--primary-soft)',
+                    color: '#1A7CF0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Mic size={26} />
+                </div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--ink)' }}>
+                  {isAr ? 'لا توجد تسجيلات صوتية بعد' : 'No Voice Recordings Yet'}
+                </div>
+                <span style={{ fontSize: 14.5, color: 'var(--ink-muted)', maxWidth: 440, lineHeight: 1.75 }}>
+                  {isAr
+                    ? 'سجّل صوتك الآن وستظهر هنا جميع مقاطعك المسجلة مع التفريغ النصي وملاحظات الطبيب عليها.'
+                    : 'Record your first voice check-in now and all your real recordings, transcripts, and doctor notes will appear here.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTab('record')}
+                  style={{
+                    marginTop: 4,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '12px 24px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: 'linear-gradient(180deg, #3A93F7 0%, #1A7CF0 100%)',
+                    color: '#FFFFFF',
+                    fontSize: 15,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 10px 24px -10px rgba(26,124,240,0.6)',
+                  }}
+                >
+                  <Mic size={17} />
+                  {isAr ? 'ابدأ أول تسجيل صوتي' : 'Start First Recording'}
+                </button>
+              </div>
+            ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {mahmoud.recordings.map((rec) => {
+              {myRecordings.map((rec) => {
                 const isPlaying = playingId === rec.id;
+                const progressRatio = isPlaying
+                  ? playSeconds / Math.max(1, rec.durationSec || 15)
+                  : 0.25;
                 return (
                   <div
                     key={rec.id}
                     style={{
                       background: 'var(--surface)',
-                      border: '1px solid var(--border-soft)',
+                      border: isPlaying ? '1.5px solid #1A7CF0' : '1px solid var(--border-soft)',
                       borderRadius: 22,
                       padding: 20,
                       display: 'flex',
@@ -548,16 +836,97 @@ export default function PatientDashboard() {
                       gap: 12,
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
                       <div>
-                        <div style={{ fontSize: 16, fontWeight: 700 }}>{rec.title}</div>
-                        <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>«{rec.prompt}» · {rec.duration}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 16, fontWeight: 800 }}>{rec.title}</span>
+                          {rec.audioUrl && (
+                            <span
+                              style={{
+                                padding: '2px 9px',
+                                borderRadius: 999,
+                                background: 'var(--ok-bg)',
+                                color: 'var(--ok-ink)',
+                                fontSize: 11,
+                                fontWeight: 800,
+                              }}
+                            >
+                              {isAr ? 'تسجيل صوتي فعلي' : 'Real Audio'}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginTop: 2 }}>
+                          «{rec.prompt}» · {rec.duration}
+                        </div>
                       </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {rec.audioUrl && (
+                          <a
+                            href={rec.audioUrl}
+                            download={`voxmind-${rec.id}.webm`}
+                            title={isAr ? 'تنزيل المقطع الصوتي' : 'Download audio'}
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: '50%',
+                              border: '1px solid var(--border)',
+                              background: 'var(--surface-soft)',
+                              color: 'var(--ink)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              textDecoration: 'none',
+                            }}
+                          >
+                            <Download size={15} />
+                          </a>
+                        )}
+                        {rec.isCustom && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isPlaying && audioRef.current) audioRef.current.pause();
+                              if (isPlaying) setPlayingId(null);
+                              deletePatientRecording(mahmoud.id, rec.id);
+                            }}
+                            title={isAr ? 'حذف التسجيل' : 'Delete recording'}
+                            style={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: '50%',
+                              border: '1px solid var(--border)',
+                              background: 'var(--surface-soft)',
+                              color: '#EF4444',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        background: 'var(--surface-soft)',
+                        border: '1px solid var(--border-soft)',
+                        borderRadius: 999,
+                        padding: '6px 14px 6px 6px',
+                      }}
+                    >
                       <button
                         onClick={() => togglePlay(rec)}
+                        aria-label={isPlaying ? 'Pause' : 'Play'}
                         style={{
-                          width: 44,
-                          height: 44,
+                          width: 40,
+                          height: 40,
                           borderRadius: '50%',
                           border: 'none',
                           background: '#1A7CF0',
@@ -566,12 +935,51 @@ export default function PatientDashboard() {
                           alignItems: 'center',
                           justifyContent: 'center',
                           cursor: 'pointer',
+                          flexShrink: 0,
                         }}
                       >
-                        {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+                        {isPlaying ? <Pause size={16} /> : <Play size={16} />}
                       </button>
+                      <AnimatedWaveform
+                        bars={rec.waveformBars || undefined}
+                        playing={isPlaying}
+                        progress={progressRatio}
+                        onSeek={(ratio) => seekRecording(rec, ratio)}
+                        height={26}
+                      />
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                        {isPlaying ? formatAudioTime(playSeconds) : '0:00'} / {formatAudioTime(rec.durationSec || 15)}
+                      </span>
                     </div>
-                    <AnimatedWaveform playing={isPlaying} progress={isPlaying ? 0.65 : 0.25} height={26} />
+
+                    <TranscriptBreakdownCard
+                      segments={rec.segments}
+                      durationSec={rec.durationSec || 15}
+                      pauseEvents={rec.pauseEvents || []}
+                      confidencePct={rec.confidencePct || null}
+                      speechLang={rec.speechLang || (isAr ? 'ar-EG' : 'en-US')}
+                      prompt={rec.prompt}
+                    />
+
+                    {rec.tags && rec.tags.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {rec.tags.map((t) => (
+                          <span
+                            key={t.label}
+                            style={{
+                              padding: '3px 10px',
+                              borderRadius: 999,
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              background: t.tone === 'warn' ? 'var(--warn-bg)' : 'var(--ok-bg)',
+                              color: t.tone === 'warn' ? 'var(--warn-ink)' : 'var(--ok-ink)',
+                            }}
+                          >
+                            {t.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {rec.note && rec.note.trim() && (
                       <div
                         style={{
@@ -611,6 +1019,7 @@ export default function PatientDashboard() {
                 );
               })}
             </div>
+            )}
           </>
         )}
 
@@ -968,63 +1377,40 @@ export default function PatientDashboard() {
           </>
         )}
 
+        {tab === 'family' && <FamilyCareHub />}
+
         {tab === 'doctor' && (
           <>
-            <div>
-              <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'التواصل مع د. سارة الشريف' : 'Chat with Dr. Sara El-Sherif'}</h1>
-              <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>{isAr ? 'قناة مباشرة لإرسال ملاحظات العائلة اليومية' : 'Direct channel for daily family observations'}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'التواصل مع د. سارة الشريف' : 'Chat with Dr. Sara El-Sherif'}</h1>
+                <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+                  {isAr ? 'قناة مباشرة ومتزامنة بين العائلة ولوحة الطبيب' : 'Live synchronized channel between family and Dr. Sara’s dashboard'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('family')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '9px 16px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  color: '#1A7CF0',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Users size={15} />
+                {isAr ? 'بوابة العائلة الكاملة' : 'Full Family Hub'}
+              </button>
             </div>
-            <div style={{ background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 24, padding: 22, display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 720 }}>
-              {familyMessages.map((m) => {
-                const isFamily = m.sender === 'family';
-                return (
-                  <div
-                    key={m.id}
-                    style={{
-                      alignSelf: isFamily ? 'flex-start' : 'flex-end',
-                      maxWidth: '80%',
-                      background: isFamily ? '#1A7CF0' : 'var(--surface-soft)',
-                      color: isFamily ? '#FFFFFF' : 'var(--ink)',
-                      border: isFamily ? 'none' : '1px solid var(--border)',
-                      borderRadius: 18,
-                      padding: '12px 16px',
-                      fontSize: 15,
-                      lineHeight: 1.7,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 4, fontWeight: 700 }}>
-                      {m.author} · {m.time}
-                    </div>
-                    {m.text}
-                  </div>
-                );
-              })}
-              <form onSubmit={handleSendMsg} style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                <input
-                  value={draftMsg}
-                  onChange={(e) => setDraftMsg(e.target.value)}
-                  placeholder={isAr ? 'اكتب رسالتك لد. سارة…' : 'Write a message to Dr. Sara…'}
-                  style={{ flex: 1, padding: '12px 16px', borderRadius: 999, border: '1px solid var(--border)', fontSize: 15 }}
-                />
-                <button
-                  type="submit"
-                  style={{
-                    padding: '0 22px',
-                    borderRadius: 999,
-                    border: 'none',
-                    background: '#1A7CF0',
-                    color: '#FFFFFF',
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Send size={16} />
-                  {isAr ? 'إرسال' : 'Send'}
-                </button>
-              </form>
+            <div style={{ maxWidth: 780 }}>
+              <FamilyCareHub compactChatOnly />
             </div>
           </>
         )}

@@ -7,6 +7,7 @@ import {
   DoctorAlerts,
   DoctorRecordings,
   DoctorReports,
+  DoctorFamilyInbox,
   DoctorSettings,
 } from './DoctorSubPages';
 
@@ -36,6 +37,7 @@ export default function DoctorDashboard() {
         <Route path="alerts" element={<DoctorAlerts />} />
         <Route path="recordings" element={<DoctorRecordings />} />
         <Route path="reports" element={<DoctorReports />} />
+        <Route path="family" element={<DoctorFamilyInbox />} />
         <Route path="settings" element={<DoctorSettings />} />
       </Routes>
     </DoctorLayout>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
@@ -31,6 +31,8 @@ export default function FamilyApp() {
     patients,
     familyMessages,
     sendFamilyMessage,
+    markFamilyMessagesRead,
+    unreadFamilyForPatientCount,
     familyNotifyTwoDays,
     setFamilyNotifyTwoDays,
     patientReminderTime,
@@ -48,10 +50,16 @@ export default function FamilyApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [draftMsg, setDraftMsg] = useState('');
 
+  useEffect(() => {
+    if (tab === 'doctor' && unreadFamilyForPatientCount > 0) {
+      markFamilyMessagesRead('family', 'mahmoud');
+    }
+  }, [tab, unreadFamilyForPatientCount, markFamilyMessagesRead]);
+
   const handleSend = (e) => {
     e.preventDefault();
     if (!draftMsg.trim()) return;
-    sendFamilyMessage(draftMsg, 'family');
+    sendFamilyMessage(draftMsg, 'family', 'mahmoud');
     setDraftMsg('');
   };
 

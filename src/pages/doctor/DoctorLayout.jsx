@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Copy,
   LogOut,
+  MessageSquare,
 } from 'lucide-react';
 import { ZekraLogo, LangToggle, ThemeIcon, DashboardShell } from '../../components/Brand';
 import { useZekra } from '../../context/ZekraContext';
@@ -19,7 +20,7 @@ import { useZekra } from '../../context/ZekraContext';
 export default function DoctorLayout({ children, inviteModalOpen, setInviteModalOpen }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { activeAlerts, invitePatient, darkMode, toggleDarkMode, logout, isAr } = useZekra();
+  const { activeAlerts, unreadFamilyForDoctorCount, invitePatient, darkMode, toggleDarkMode, logout, isAr } = useZekra();
 
   const [inviteForm, setInviteForm] = useState({
     name: '',
@@ -56,6 +57,13 @@ export default function DoctorLayout({ children, inviteModalOpen, setInviteModal
       label: isAr ? 'التقارير' : 'Reports',
       icon: <FileText size={20} />,
       active: pathname.startsWith('/doctor/reports'),
+    },
+    {
+      to: '/doctor/family',
+      label: isAr ? 'تواصل العائلات' : 'Family Chat',
+      icon: <MessageSquare size={20} />,
+      badge: unreadFamilyForDoctorCount,
+      active: pathname.startsWith('/doctor/family'),
     },
     {
       to: '/doctor/settings',

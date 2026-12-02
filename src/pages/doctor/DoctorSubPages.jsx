@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -12,8 +12,13 @@ import {
   Save,
   Send,
   Sparkles,
+  Download,
+  MessageSquare,
 } from 'lucide-react';
 import { StatusPill, AnimatedWaveform } from '../../components/Brand';
+import DoctorFamilyThread from '../../components/DoctorFamilyThread';
+import TranscriptBreakdownCard from '../../components/TranscriptBreakdownCard';
+import { formatAudioTime } from '../../hooks/useVoiceRecorder';
 import { useZekra } from '../../context/ZekraContext';
 
 export function DoctorAlerts() {
@@ -174,14 +179,68 @@ export function DoctorRecordings() {
   const { patients, isAr } = useZekra();
   const [onlyNotable, setOnlyNotable] = useState(false);
   const [playingId, setPlayingId] = useState(null);
+  const [playSeconds, setPlaySeconds] = useState(0);
+  const audioRef = useRef(null);
 
   const allRecordings = patients.flatMap((p) =>
     p.recordings.map((r) => ({ ...r, patient: p }))
   );
   const filtered = onlyNotable ? allRecordings.filter((r) => r.notable) : allRecordings;
+  const activeRec = allRecordings.find((r) => r.id === playingId) || null;
+
+  useEffect(() => {
+    if (!activeRec || activeRec.audioUrl) return;
+    const timer = setInterval(() => {
+      setPlaySeconds((s) => {
+        if (s + 1 >= (activeRec.durationSec || 15)) {
+          setPlayingId(null);
+          return 0;
+        }
+        return s + 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [activeRec]);
+
+  const togglePlay = (rec) => {
+    if (playingId === rec.id) {
+      if (audioRef.current) audioRef.current.pause();
+      setPlayingId(null);
+      return;
+    }
+    setPlaySeconds(0);
+    setPlayingId(rec.id);
+    if (audioRef.current) {
+      if (rec.audioUrl) {
+        audioRef.current.src = rec.audioUrl;
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+      }
+    }
+  };
+
+  const handleSeek = (rec, ratio) => {
+    if (playingId !== rec.id) return;
+    const nextSec = Math.max(0, Math.min(rec.durationSec || 15, ratio * (rec.durationSec || 15)));
+    setPlaySeconds(Math.round(nextSec));
+    if (rec.audioUrl && audioRef.current) {
+      audioRef.current.currentTime = nextSec;
+    }
+  };
 
   return (
     <>
+      <audio
+        ref={audioRef}
+        onTimeUpdate={(e) => setPlaySeconds(Math.floor(e.currentTarget.currentTime || 0))}
+        onEnded={() => {
+          setPlayingId(null);
+          setPlaySeconds(0);
+        }}
+      />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{isAr ? 'سجل التسجيلات' : 'Recordings Feed'}</h1>
@@ -214,7 +273,7 @@ export function DoctorRecordings() {
               key={rec.id}
               style={{
                 background: 'var(--surface)',
-                border: '1px solid var(--border-soft)',
+                border: playing ? '1.5px solid #1A7CF0' : '1px solid var(--border-soft)',
                 borderRadius: 22,
                 padding: 20,
                 display: 'flex',
@@ -252,10 +311,25 @@ export function DoctorRecordings() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  {rec.audioUrl && (
+                    <span style={{ background: 'var(--ok-bg)', color: 'var(--ok-ink)', fontSize: 11.5, fontWeight: 800, padding: '4px 10px', borderRadius: 999 }}>
+                      {isAr ? 'تسجيل صوتي فعلي' : 'Live Audio'}
+                    </span>
+                  )}
                   {rec.notable && (
                     <span style={{ background: 'var(--warn-bg)', color: 'var(--warn-ink)', fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>
                       {isAr ? 'ملحوظ' : 'Notable'}
                     </span>
+                  )}
+                  {rec.audioUrl && (
+                    <a
+                      href={rec.audioUrl}
+                      download={`voxmind-${rec.id}.webm`}
+                      title={isAr ? 'تنزيل الصوت' : 'Download'}
+                      style={{ color: '#1A7CF0', display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      <Download size={15} />
+                    </a>
                   )}
                   <span style={{ fontSize: 13, color: 'var(--ink-muted)' }}>{rec.duration}</span>
                 </div>
@@ -263,7 +337,7 @@ export function DoctorRecordings() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg-dash)', borderRadius: 999, padding: '6px 14px 6px 8px' }}>
                 <button
-                  onClick={() => setPlayingId(playing ? null : rec.id)}
+                  onClick={() => togglePlay(rec)}
                   style={{
                     width: 38,
                     height: 38,
@@ -275,24 +349,31 @@ export function DoctorRecordings() {
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
+                    flexShrink: 0,
                   }}
                 >
                   {playing ? <Pause size={15} /> : <Play size={15} />}
                 </button>
-                <AnimatedWaveform playing={playing} progress={playing ? 0.65 : 0.3} height={24} />
+                <AnimatedWaveform
+                  bars={rec.waveformBars || undefined}
+                  playing={playing}
+                  progress={playing ? playSeconds / Math.max(1, rec.durationSec || 15) : 0.3}
+                  onSeek={(ratio) => handleSeek(rec, ratio)}
+                  height={24}
+                />
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                  {playing ? formatAudioTime(playSeconds) : '0:00'} / {formatAudioTime(rec.durationSec || 15)}
+                </span>
               </div>
 
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.9, color: 'var(--ink-secondary)' }}>
-                {rec.segments.map((s, idx) =>
-                  s.highlight ? (
-                    <span key={idx} style={{ background: 'var(--warn-bg)', color: 'var(--warn-ink)', borderRadius: 6, padding: '0 5px' }}>
-                      {s.text}
-                    </span>
-                  ) : (
-                    <span key={idx}>{s.text}</span>
-                  )
-                )}
-              </p>
+              <TranscriptBreakdownCard
+                segments={rec.segments}
+                durationSec={rec.durationSec || 15}
+                pauseEvents={rec.pauseEvents || []}
+                confidencePct={rec.confidencePct || null}
+                speechLang={rec.speechLang || (isAr ? 'ar-EG' : 'en-US')}
+                prompt={rec.prompt}
+              />
             </div>
           );
         })}
@@ -857,6 +938,149 @@ export function DoctorSettings() {
           )}
         </div>
       </form>
+    </>
+  );
+}
+
+export function DoctorFamilyInbox() {
+  const { patients, allFamilyMessages, unreadFamilyForDoctorCount, isAr } = useZekra();
+  const [selectedPatientId, setSelectedPatientId] = useState(patients[0]?.id || 'mahmoud');
+  const selectedPatient = patients.find((p) => p.id === selectedPatientId) || patients[0];
+
+  return (
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>
+            {isAr ? 'تواصل الطبيب مع العائلات والمرافقين' : 'Family & Caregiver Inbox'}
+          </h1>
+          <span style={{ fontSize: 14, color: 'var(--ink-muted)' }}>
+            {isAr
+              ? 'مربوط مباشرة بقسم العائلة في لوحة المريض وتطبيق العائلة المستقل'
+              : 'Synced live with the Patient Dashboard Family Hub and standalone Family App'}
+          </span>
+        </div>
+
+        {unreadFamilyForDoctorCount > 0 && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 14px',
+              borderRadius: 999,
+              background: 'var(--warn-bg)',
+              color: 'var(--warn-ink)',
+              fontSize: 13,
+              fontWeight: 800,
+            }}
+          >
+            <MessageSquare size={14} />
+            {isAr ? `${unreadFamilyForDoctorCount} رسائل جديدة من العائلات` : `${unreadFamilyForDoctorCount} Unread Family Messages`}
+          </span>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+        {/* Patient / Caregiver Conversations Directory */}
+        <div
+          style={{
+            flex: '1 1 270px',
+            minWidth: 0,
+            background: 'var(--surface)',
+            border: '1px solid var(--border-soft)',
+            borderRadius: 24,
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <span style={{ fontSize: 15, fontWeight: 800, padding: '4px 8px' }}>
+            {isAr ? 'محادثات العائلات' : 'Caregiver Threads'}
+          </span>
+          {patients.map((p) => {
+            const active = selectedPatient.id === p.id;
+            const msgs = allFamilyMessages.filter((m) => (m.patientId || 'mahmoud') === p.id);
+            const unread = msgs.filter((m) => m.sender === 'family' && !m.readByDoctor).length;
+            const lastMsg = msgs[msgs.length - 1];
+            return (
+              <button
+                key={p.id}
+                onClick={() => setSelectedPatientId(p.id)}
+                style={{
+                  border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-soft)',
+                  background: active ? 'var(--primary-soft)' : 'var(--surface-soft)',
+                  color: 'var(--ink)',
+                  borderRadius: 16,
+                  padding: '11px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  cursor: 'pointer',
+                  textAlign: isAr ? 'right' : 'left',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <span
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: '50%',
+                      background: active ? '#1A7CF0' : 'var(--surface-muted)',
+                      color: active ? '#FFFFFF' : 'var(--ink)',
+                      fontSize: 14,
+                      fontWeight: 900,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {p.initial}
+                  </span>
+                  <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span style={{ fontSize: 14, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {p.companion}
+                    </span>
+                    <span style={{ fontSize: 12, color: 'var(--ink-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {lastMsg ? lastMsg.text : `${p.name} · #${p.fileNumber}`}
+                    </span>
+                  </div>
+                </div>
+                {unread > 0 && (
+                  <span
+                    style={{
+                      minWidth: 22,
+                      height: 22,
+                      padding: '0 6px',
+                      borderRadius: 999,
+                      background: '#1A7CF0',
+                      color: '#FFFFFF',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {unread}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Chat Thread */}
+        <div style={{ flex: '2 1 380px', minWidth: 0 }}>
+          {selectedPatient && (
+            <DoctorFamilyThread patient={selectedPatient} showPatientLink />
+          )}
+        </div>
+      </div>
     </>
   );
 }
